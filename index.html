@@ -1,0 +1,2232 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cartilla de Cierre de Año Escolar 2026 — Lirmi & Gestión</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #0f172a; }
+    .progress-ring__circle { transition: stroke-dashoffset 0.5s ease-in-out; transform: rotate(-90deg); transform-origin: 50% 50%; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; }
+      .print-shadow-none { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+      .print-signatures { display: grid !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- BARRA SUPERIOR -->
+  <header class="bg-slate-900 text-white shadow-md no-print sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center font-bold text-lg shadow-inner">
+          26
+        </div>
+        <div>
+          <h1 class="font-bold text-base sm:text-lg leading-tight">Cartilla de Cierre Escolar 2026</h1>
+          <p class="text-xs text-slate-300">Plataforma Lirmi · Plazo oficial: 22 de diciembre</p>
+        </div>
+      </div>
+
+      <!-- CUENTA REGRESIVA -->
+      <div class="flex items-center gap-2 bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-lg text-xs">
+        <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+        <span id="countdown-text" class="font-medium text-amber-200">Calculando plazo al 22 dic...</span>
+      </div>
+
+      <!-- SELECTOR DE VISTA -->
+      <div class="flex items-center bg-slate-800 p-1 rounded-xl border border-slate-700">
+        <button id="tab-cartilla" type="button" onclick="switchView('cartilla')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-indigo-600 text-white transition">
+          Mi Cartilla
+        </button>
+        <button id="tab-dashboard" type="button" onclick="switchView('dashboard')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition">
+          Dashboard Gestión / Equipo
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+
+    <!-- ==================== VISTA 1: MI CARTILLA ==================== -->
+    <section id="view-cartilla" class="space-y-6">
+
+      <!-- AVISO RETOMAR CARTILLA (SOLO SI ESTÁ VACÍA Y HAY AVANCES PREVIOS) -->
+      <div id="resume-hint-banner" class="hidden bg-indigo-50 border border-indigo-200 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-indigo-950 no-print">
+        <div class="flex items-center gap-2">
+          <span class="font-bold">¿Ya habías registrado avances antes?</span>
+          <span class="text-indigo-800">Recupera tu cartilla existente para continuar exactamente donde quedaste.</span>
+        </div>
+        <button type="button" onclick="openResumeModal()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold transition shrink-0">
+          🔄 Retomar mi cartilla
+        </button>
+      </div>
+
+      <!-- FICHA DEL FUNCIONARIO + ANILLOS DE PROGRESO -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 print-shadow-none">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-center">
+
+          <!-- Foto oficial + Datos -->
+          <div class="lg:col-span-2 flex flex-col sm:flex-row items-start sm:items-center gap-5">
+            <div class="relative shrink-0">
+              <div id="profile-avatar-container" class="w-20 h-20 rounded-2xl bg-indigo-100 text-indigo-700 font-bold text-2xl flex items-center justify-center overflow-hidden border-2 border-indigo-200 shadow-sm">
+                <span id="profile-initials">DC</span>
+                <img id="profile-photo" src="" alt="Foto oficial" class="w-full h-full object-cover hidden" />
+              </div>
+              <span class="block text-[10px] text-center text-slate-400 mt-1 no-print">Foto vía Admin</span>
+            </div>
+
+            <div class="flex-1 w-full grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="input-name" class="block text-xs font-semibold text-slate-500 uppercase mb-1">Nombre y Apellido</label>
+                <input id="input-name" type="text" placeholder="Ej. Carolina Muñoz" oninput="handleProfileChange()" onblur="flushProfileSave()"
+                  class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-medium focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+              </div>
+              <div>
+                <label for="input-role" class="block text-xs font-semibold text-slate-500 uppercase mb-1">Estamento / Rol</label>
+                <select id="input-role" onchange="handleRoleChange()"
+                  class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-medium bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
+                  <option value="jefe">Docente Profesor/a Jefe</option>
+                  <option value="asignatura">Docente de Asignatura (Sin Jefatura)</option>
+                  <option value="pie">Educador/a Diferencial (PIE)</option>
+                  <option value="asistente">Asistente de la Educación</option>
+                </select>
+              </div>
+              <div class="sm:col-span-2">
+                <label for="input-course" class="block text-xs font-semibold text-slate-500 uppercase mb-1">Curso Jefatura / Asignaturas / Área</label>
+                <input id="input-course" type="text" placeholder="Ej. 6° Básico A / Matemática 5° a 8° / CRA" oninput="handleProfileChange()" onblur="flushProfileSave()"
+                  class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Doble Indicador: Declarado vs Validado -->
+          <div class="flex items-center justify-between sm:justify-around lg:justify-end gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+            <div class="relative w-24 h-24 flex items-center justify-center shrink-0">
+              <svg class="w-24 h-24" viewBox="0 0 100 100">
+                <circle class="text-slate-200 stroke-current" stroke-width="10" cx="50" cy="50" r="40" fill="transparent"></circle>
+                <circle id="progress-circle" class="text-indigo-600 progress-ring__circle stroke-current" stroke-width="10" stroke-linecap="round" cx="50" cy="50" r="40" fill="transparent" stroke-dasharray="251.2" stroke-dashoffset="251.2"></circle>
+              </svg>
+              <span id="progress-percent" class="absolute text-xl font-extrabold text-slate-800">0%</span>
+            </div>
+            <div class="space-y-1.5">
+              <span id="status-badge" class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">En proceso</span>
+              <p class="text-xs font-semibold text-slate-700">Declarado: <span id="count-done" class="font-bold">0</span>/<span id="count-total">0</span></p>
+              <p class="text-xs font-semibold text-emerald-700">Validado Gestión: <span id="count-verified" class="font-bold">0</span>/<span id="count-total-2">0</span></p>
+              <p class="text-[11px] text-slate-400">Guardado automático</p>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- BOTONES DE ACCIÓN RÁPIDA -->
+        <div class="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 no-print">
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="copySummary()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition flex items-center gap-1.5">
+              Copiar resumen WhatsApp
+            </button>
+            <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition flex items-center gap-1.5">
+              Imprimir / Comprobante PDF
+            </button>
+            <button type="button" onclick="openResumeModal()" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold transition flex items-center gap-1.5">
+              🔄 Retomar mi cartilla
+            </button>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="text-[11px] text-slate-400" title="Para conservar tu cartilla abierta, utiliza siempre el mismo navegador y dispositivo.">
+              Usa siempre este navegador para mantener tu sesión
+            </span>
+            <span id="sync-indicator" class="text-xs text-slate-500 font-medium">● Conectando...</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- LISTADO DE DIMENSIONES Y TAREAS -->
+      <div id="tasks-container" class="space-y-5"></div>
+
+      <!-- FIRMAS SOLO PARA IMPRESIÓN -->
+      <div class="hidden print-signatures grid-cols-2 gap-12 pt-16 pb-6 px-8 text-center text-xs text-slate-700">
+        <div class="border-t border-slate-400 pt-2">
+          <p class="font-bold" id="print-signer-name">Firma Funcionario/a</p>
+          <p id="print-signer-role">Estamento</p>
+        </div>
+        <div class="border-t border-slate-400 pt-2">
+          <p class="font-bold">V°B° Equipo de Gestión (UTP / Insp. Gral. / PIE / Capellanía)</p>
+          <p>Recepción y Validación Conforme Cierre 2026</p>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==================== VISTA 2: DASHBOARD GESTIÓN / EQUIPO ==================== -->
+    <section id="view-dashboard" class="hidden space-y-6">
+
+      <!-- CABECERA DASHBOARD Y MODO GESTIÓN -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 class="text-lg sm:text-xl font-bold text-slate-900">Monitoreo y Validación de Cierre Escolar</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Vista consolidada en vivo · Plazo máximo: 22 de diciembre</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="exportCSV()" class="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+              Exportar Excel (CSV)
+            </button>
+            <button type="button" onclick="toggleAdminMode()" id="btn-admin" class="px-3 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+              🔒 Modo Gestión / Admin
+            </button>
+          </div>
+        </div>
+
+        <!-- PANEL GESTIÓN ACTIVO -->
+        <div id="admin-banner" class="hidden mt-4 p-3.5 rounded-xl bg-indigo-50 border border-indigo-200 flex flex-wrap items-center justify-between gap-3 text-xs text-indigo-950">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2 py-0.5 rounded bg-indigo-600 text-white font-bold">MODO GESTIÓN ACTIVO</span>
+            <span>Validando como:</span>
+            <select id="validator-role-select" onchange="updateValidatorRole()" class="px-2.5 py-1 rounded-lg border border-indigo-300 bg-white font-semibold text-indigo-900 outline-none">
+              <option value="Jefatura UTP">Jefatura UTP</option>
+              <option value="Inspectoría General">Inspectoría General</option>
+              <option value="Coordinación PIE">Coordinación PIE</option>
+              <option value="Capellanía">Capellanía</option>
+              <option value="Dirección">Dirección</option>
+              <option value="Convivencia Escolar">Convivencia Escolar</option>
+            </select>
+            <button type="button" onclick="openRoleTemplateModal()" class="px-2.5 py-1 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white font-semibold transition">
+              ⚙️ Plantillas por Rol
+            </button>
+          </div>
+          <button type="button" onclick="logoutAdmin()" class="underline font-semibold hover:text-indigo-700">Salir de Modo Gestión</button>
+        </div>
+
+        <!-- MÉTRICAS GLOBALES -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5">
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <p class="text-xs font-semibold text-slate-500">Avance Declarado</p>
+            <p id="dash-avg" class="text-2xl font-extrabold text-indigo-600 mt-1">0%</p>
+          </div>
+          <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200">
+            <p class="text-xs font-semibold text-emerald-800">Validado por Gestión</p>
+            <p id="dash-verified-avg" class="text-2xl font-extrabold text-emerald-700 mt-1">0%</p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <p class="text-xs font-semibold text-slate-500">100% Validados</p>
+            <p id="dash-completed-users" class="text-2xl font-extrabold text-slate-800 mt-1">0 / 0</p>
+          </div>
+          <div class="p-4 rounded-xl bg-rose-50 border border-rose-200">
+            <p class="text-xs font-semibold text-rose-700">Con Reparos / No Cumple</p>
+            <p id="dash-rejected-users" class="text-2xl font-extrabold text-rose-700 mt-1">0</p>
+          </div>
+        </div>
+
+        <!-- BÚSQUEDA Y FILTROS -->
+        <div class="mt-5 pt-4 border-t border-slate-100 space-y-3">
+          <div class="flex flex-col sm:flex-row gap-2 sm:items-center sm:justify-between">
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="setDashFilter('all')" class="dash-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white" data-filter="all">Todos</button>
+              <button type="button" onclick="setDashFilter('jefe')" class="dash-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200" data-filter="jefe">Prof. Jefe</button>
+              <button type="button" onclick="setDashFilter('asignatura')" class="dash-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200" data-filter="asignatura">Doc. Asignatura</button>
+              <button type="button" onclick="setDashFilter('pie')" class="dash-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200" data-filter="pie">Educ. Diferencial PIE</button>
+              <button type="button" onclick="setDashFilter('asistente')" class="dash-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200" data-filter="asistente">Asist. Educación</button>
+            </div>
+            <input id="dash-search" type="search" placeholder="Buscar funcionario o curso..." oninput="setDashSearch(this.value)"
+              class="w-full sm:w-64 px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+            <span class="text-slate-400 font-semibold mr-1">Estado:</span>
+            <button type="button" onclick="setDashStatusFilter('all')" class="dash-status-btn px-2.5 py-1 rounded-full font-semibold bg-indigo-600 text-white" data-status="all">Todos</button>
+            <button type="button" onclick="setDashStatusFilter('rejected')" class="dash-status-btn px-2.5 py-1 rounded-full font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200" data-status="rejected">Con reparos</button>
+            <button type="button" onclick="setDashStatusFilter('declared100')" class="dash-status-btn px-2.5 py-1 rounded-full font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200" data-status="declared100">100% Declarado</button>
+            <button type="button" onclick="setDashStatusFilter('verified100')" class="dash-status-btn px-2.5 py-1 rounded-full font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200" data-status="verified100">100% Validado</button>
+            <button type="button" onclick="setDashStatusFilter('in_progress')" class="dash-status-btn px-2.5 py-1 rounded-full font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200" data-status="in_progress">En proceso</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TARJETAS DE FUNCIONARIOS -->
+      <div id="dash-cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+    </section>
+
+  </main>
+
+  <!-- MODAL AUDITORÍA Y VALIDACIÓN DE TAREAS DEL FUNCIONARIO -->
+  <div id="audit-modal" role="dialog" aria-modal="true" aria-labelledby="modal-user-name" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[88vh] flex flex-col shadow-xl overflow-hidden">
+      <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div>
+          <h3 id="modal-user-name" class="font-bold text-slate-900 text-base">Detalle y Validación de Avance</h3>
+          <p id="modal-user-meta" class="text-xs text-slate-500">Estamento · Curso</p>
+        </div>
+        <button type="button" onclick="closeAuditModal()" aria-label="Cerrar detalle" class="p-1.5 rounded-lg hover:bg-slate-200 text-slate-600 font-bold">✕</button>
+      </div>
+      <div id="modal-validator-hint" class="hidden px-4 py-2 bg-indigo-50 border-b border-indigo-100 text-xs text-indigo-800 flex items-center justify-between">
+        <span>Estás validando como: <strong id="modal-current-validator">Jefatura UTP</strong></span>
+        <span>Marca <strong>Cumple</strong> o <strong>No cumple</strong> en cada ítem</span>
+      </div>
+      <div id="modal-body" class="p-4 overflow-y-auto space-y-3 text-sm"></div>
+      <div class="p-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
+        <span class="text-xs text-slate-500">Sincronización en tiempo real</span>
+        <button type="button" onclick="closeAuditModal()" class="px-4 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">Listo / Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL ACCESO MODO GESTIÓN -->
+  <div id="admin-modal" role="dialog" aria-modal="true" aria-labelledby="admin-modal-title" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center p-4 z-50 no-print">
+    <form id="admin-login-form" onsubmit="submitAdminLogin(event)" class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="admin-modal-title" class="font-bold text-slate-900 text-base">Acceso Equipo de Gestión</h3>
+        <button type="button" onclick="closeAdminModal()" aria-label="Cerrar" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500 font-bold">✕</button>
+      </div>
+      <p class="text-xs text-slate-500">Ingresa la clave de Equipo de Gestión (UTP / Insp. General / PIE / Capellanía).</p>
+      <div>
+        <label for="admin-password-input" class="sr-only">Clave de acceso</label>
+        <input id="admin-password-input" type="password" autocomplete="current-password" placeholder="Clave de gestión"
+          class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+        <p id="admin-password-error" class="hidden text-xs text-rose-600 font-semibold mt-1.5">Clave incorrecta. Intenta nuevamente.</p>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeAdminModal()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50">Cancelar</button>
+        <button type="submit" class="px-4 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">Ingresar</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- MODAL EDITAR PLANTILLAS POR ROL (SOLO ADMIN) -->
+  <div id="role-template-modal" role="dialog" aria-modal="true" aria-labelledby="role-template-title" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center p-4 z-50 no-print">
+    <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-xl overflow-hidden">
+      <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div>
+          <h3 id="role-template-title" class="font-bold text-slate-900 text-base">Editor de Plantillas por Estamento / Rol</h3>
+          <p class="text-xs text-slate-500">Los cambios actualizan la plantilla base sin borrar avances ni validaciones previas.</p>
+        </div>
+        <button type="button" onclick="closeRoleTemplateModal()" aria-label="Cerrar editor de plantillas" class="p-1.5 rounded-lg hover:bg-slate-200 text-slate-600 font-bold">✕</button>
+      </div>
+
+      <div class="px-4 py-2.5 bg-indigo-50 border-b border-indigo-100 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" onclick="selectTemplateRole('jefe')" class="tpl-role-btn px-3 py-1 rounded-full text-xs font-semibold bg-indigo-600 text-white" data-tpl-role="jefe">Prof. Jefe</button>
+          <button type="button" onclick="selectTemplateRole('asignatura')" class="tpl-role-btn px-3 py-1 rounded-full text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-100" data-tpl-role="asignatura">Doc. Asignatura</button>
+          <button type="button" onclick="selectTemplateRole('pie')" class="tpl-role-btn px-3 py-1 rounded-full text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-100" data-tpl-role="pie">Educ. Diferencial PIE</button>
+          <button type="button" onclick="selectTemplateRole('asistente')" class="tpl-role-btn px-3 py-1 rounded-full text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-100" data-tpl-role="asistente">Asist. Educación</button>
+        </div>
+        <span id="tpl-dirty-badge" class="hidden px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[11px] font-bold">Cambios sin guardar</span>
+      </div>
+
+      <div id="role-template-body" class="p-4 overflow-y-auto space-y-3 text-sm flex-1"></div>
+
+      <div class="p-4 border-t border-slate-200 bg-slate-50 space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <input id="tpl-new-cat" list="tpl-categories-datalist" type="text" placeholder="Dimensión / Categoría..."
+            class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs outline-none focus:border-indigo-500" />
+          <datalist id="tpl-categories-datalist"></datalist>
+          <input id="tpl-new-text" type="text" placeholder="Texto de la nueva tarea para este rol..."
+            class="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs outline-none focus:border-indigo-500" />
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="addRoleTemplateTask()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">
+              + Agregar tarea a este rol
+            </button>
+            <button type="button" onclick="resetDefaultTemplate()" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold transition">
+              Restaurar predeterminada
+            </button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="closeRoleTemplateModal()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-100">Cerrar</button>
+            <button type="button" onclick="saveRoleTemplateToCloud()" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+              Guardar plantilla
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PERSONALIZAR PLANTILLA POR FUNCIONARIO (SOLO ADMIN) -->
+  <div id="user-template-modal" role="dialog" aria-modal="true" aria-labelledby="user-tpl-name" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center p-4 z-50 no-print">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-xl overflow-hidden">
+      <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div>
+          <h3 id="user-tpl-name" class="font-bold text-slate-900 text-base">Personalizar Plantilla del Funcionario</h3>
+          <p id="user-tpl-meta" class="text-xs text-slate-500">Estamento · Curso</p>
+        </div>
+        <button type="button" onclick="closeUserTemplateModal()" aria-label="Cerrar personalización" class="p-1.5 rounded-lg hover:bg-slate-200 text-slate-600 font-bold">✕</button>
+      </div>
+
+      <div class="px-4 py-2 bg-indigo-50 border-b border-indigo-100 text-xs text-indigo-800">
+        Edita textos, oculta tareas que no apliquen o agrega tareas específicas solo para este funcionario. Sus avances existentes se conservan intactos.
+      </div>
+
+      <div id="user-template-body" class="p-4 overflow-y-auto space-y-3 text-sm flex-1"></div>
+
+      <div class="p-4 border-t border-slate-200 bg-slate-50 space-y-2.5">
+        <p class="text-xs font-bold text-slate-700">Agregar tarea exclusiva para este funcionario</p>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <input id="user-tpl-new-cat" list="tpl-categories-datalist" type="text" placeholder="Dimensión / Categoría..."
+            class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs outline-none focus:border-indigo-500" />
+          <input id="user-tpl-new-text" type="text" placeholder="Descripción de la tarea específica..."
+            class="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs outline-none focus:border-indigo-500" />
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <button type="button" onclick="addUserExclusiveTask()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">
+            + Agregar al funcionario
+          </button>
+          <button type="button" onclick="closeUserTemplateModal()" class="px-4 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">
+            Listo / Cerrar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL RETOMAR CARTILLA EXISTENTE -->
+  <div id="resume-modal" role="dialog" aria-modal="true" aria-labelledby="resume-modal-title" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center p-4 z-50 no-print">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-xl overflow-hidden">
+      <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div>
+          <h3 id="resume-modal-title" class="font-bold text-slate-900 text-base">Retomar mi Cartilla Existente</h3>
+          <p class="text-xs text-slate-500">Busca tu nombre para cargar tu avance guardado sin duplicar registros.</p>
+        </div>
+        <button type="button" onclick="closeResumeModal()" aria-label="Cerrar" class="p-1.5 rounded-lg hover:bg-slate-200 text-slate-600 font-bold">✕</button>
+      </div>
+      <div class="p-3 border-b border-slate-200 bg-white">
+        <input id="resume-search-input" type="search" placeholder="Escribe tu nombre o curso..." oninput="renderResumeList()"
+          class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+      </div>
+      <div id="resume-list-body" class="p-3 overflow-y-auto space-y-2 flex-1 text-sm"></div>
+      <div class="p-3 border-t border-slate-200 bg-slate-50 flex justify-end">
+        <button type="button" onclick="closeResumeModal()" class="px-4 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST DE NOTIFICACIONES -->
+  <div id="toast-container" aria-live="polite" class="fixed bottom-4 right-4 z-50 space-y-2 no-print pointer-events-none"></div>
+
+  <!-- INPUT OCULTO PARA SUBIDA DE FOTOS (SOLO ADMIN) -->
+  <input type="file" id="admin-photo-input" accept="image/*" class="hidden" onchange="processAdminPhoto(event)" />
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, deleteField, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. PEGA AQUÍ TUS CREDENCIALES DE FIREBASE (PASO 2)
+    // =========================================================================
+    const firebaseConfig = {
+
+  apiKey: "AIzaSyDrN-ZVP122V_KiO03AsqlW898PWGqqUgo",
+
+  authDomain: "cartilla-de-cierre-2026-coalc.firebaseapp.com",
+
+  projectId: "cartilla-de-cierre-2026-coalc",
+
+  storageBucket: "cartilla-de-cierre-2026-coalc.firebasestorage.app",
+
+  messagingSenderId: "467314210391",
+
+  appId: "1:467314210391:web:325960d636c1bce63c1512"
+
+};
+
+
+    const ADMIN_PASSWORD = "UTP2026"; // Clave del equipo de gestión
+    const DEADLINE_DATE = new Date("2026-12-22T23:59:59-03:00");
+    const COLLECTION_NAME = "cierre_escolar_2026";
+    const CONFIG_COLLECTION = "config_institucional";
+    const TEMPLATE_DOC_ID = "plantillas_2026";
+    const LOCAL_FALLBACK_KEY = "cartilla_cierre_2026_cloud_fallback";
+    const LOCAL_TEMPLATE_KEY = "cartilla_cierre_2026_template_fallback";
+    const LINKED_USER_KEY = "cartilla_cierre_2026_linked_uid";
+
+    const MASTER_TASKS = [
+      { id: "lirmi_notas", cat: "1. Libro Digital Lirmi y Evaluación (Decreto 67)", text: "Ingreso del 100% de calificaciones semestrales y anuales en Lirmi.", roles: ["jefe", "asignatura"] },
+      { id: "lirmi_firmas", cat: "1. Libro Digital Lirmi y Evaluación (Decreto 67)", text: "Leccionario y firmas digitales de clases al día en Lirmi.", roles: ["jefe", "asignatura"] },
+      { id: "lirmi_asistencia", cat: "1. Libro Digital Lirmi y Evaluación (Decreto 67)", text: "Verificación y cierre de asistencia por bloque en Lirmi.", roles: ["jefe", "asignatura"] },
+      { id: "dec67_pendientes", cat: "1. Libro Digital Lirmi y Evaluación (Decreto 67)", text: "Cierre de situaciones evaluativas pendientes y aplicación de evaluación diferenciada.", roles: ["jefe", "asignatura"] },
+
+      { id: "jefe_personalidad", cat: "2. Gestión de Jefatura de Curso y SIGE", text: "Redacción y cierre de Informes de Personalidad / Desarrollo Personal en Lirmi.", roles: ["jefe"] },
+      { id: "jefe_promocion", cat: "2. Gestión de Jefatura de Curso y SIGE", text: "Revisión de situación final de promoción/repitencia y promedio general en Lirmi.", roles: ["jefe"] },
+      { id: "jefe_observaciones", cat: "2. Gestión de Jefatura de Curso y SIGE", text: "Cierre de hoja de vida del estudiante y registro de entrevistas de apoderados.", roles: ["jefe"] },
+      { id: "jefe_inventario_sala", cat: "2. Gestión de Jefatura de Curso y SIGE", text: "Entrega de sala de clases inventariada, limpia y sin material pendiente.", roles: ["jefe"] },
+
+      { id: "pie_paci", cat: "3. Programa de Integración Escolar (PIE)", text: "Evaluación final y cierre de PACI / PAI de estudiantes NEE en Lirmi.", roles: ["pie"] },
+      { id: "pie_estados_avance", cat: "3. Programa de Integración Escolar (PIE)", text: "Emisión y entrega de Informes de Estado de Avance anual a familias y UTP.", roles: ["pie"] },
+      { id: "pie_plataforma", cat: "3. Programa de Integración Escolar (PIE)", text: "Actualización de documentación y formularios en Plataforma PIE Mineduc.", roles: ["pie"] },
+      { id: "pie_codocencia", cat: "3. Programa de Integración Escolar (PIE)", text: "Cierre de bitácoras de trabajo colaborativo y co-docencia con docentes de aula.", roles: ["pie", "jefe", "asignatura"] },
+
+      { id: "asist_asistencia_sige", cat: "4. Inspectoría, CRA y Soporte Operativo", text: "Cuadratura final de inasistencias, atrasos y justificativos en Lirmi / SIGE.", roles: ["asistente"] },
+      { id: "asist_cra", cat: "4. Inspectoría, CRA y Soporte Operativo", text: "Inventario de textos escolares, recursos CRA y equipamiento tecnológico.", roles: ["asistente"] },
+      { id: "asist_convivencia", cat: "4. Inspectoría, CRA y Soporte Operativo", text: "Cierre de bitácoras de convivencia escolar, derivaciones y protocolos.", roles: ["asistente"] },
+
+      { id: "admin_llaves", cat: "5. Cierre Administrativo y Pastoral Institucional", text: "Devolución de llaves, controles, tablets o material institucional a Administración / Inspectoría.", roles: ["jefe", "asignatura", "pie", "asistente"] },
+      { id: "admin_utp_plan", cat: "5. Cierre Administrativo y Pastoral Institucional", text: "Entrega de cobertura curricular anual y sugerencias para planificación 2027.", roles: ["jefe", "asignatura", "pie"] },
+      { id: "admin_pastoral", cat: "5. Cierre Administrativo y Pastoral Institucional", text: "Cierre de actividades de formación valórica, acompañamiento y cierre pastoral de curso/área.", roles: ["jefe", "asignatura", "pie", "asistente"] }
+    ];
+
+    const ROLE_LABELS = {
+      jefe: "Docente Profesor/a Jefe",
+      asignatura: "Docente de Asignatura (Sin Jefatura)",
+      pie: "Educador/a Diferencial (PIE)",
+      asistente: "Asistente de la Educación"
+    };
+
+    const state = {
+      currentUserId: null,
+      isAdmin: false,
+      validatorRole: "Jefatura UTP",
+      adminTargetUserId: null,
+      modalUserId: null,
+      userTemplateTargetId: null,
+      selectedTemplateRole: "jefe",
+      masterTasks: MASTER_TASKS.map(t => ({ ...t, roles: [...t.roles] })),
+      templateDraft: [],
+      templateDirty: false,
+      dashFilter: "all",
+      dashStatusFilter: "all",
+      dashSearch: "",
+      users: {},
+      cloudEnabled: false,
+      lastRenderedMeSignature: "",
+      lastRenderedModalSignature: ""
+    };
+
+    let db = null;
+    let unsubscribeUsers = null;
+    let unsubscribeTemplate = null;
+    let initUserPromise = null;
+    let profileSaveTimer = null;
+    let pendingProfileDirty = false;
+
+    // =========================================================================
+    // UTILIDADES SEGURAS Y DRY
+    // =========================================================================
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function getRoleLabel(role) {
+      return ROLE_LABELS[role] || "Sin estamento";
+    }
+
+    function getInitials(name, fallback = "DC") {
+      const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+      if (parts.length === 0) return fallback;
+      return parts.map(p => p[0]).join("").substring(0, 2).toUpperCase() || fallback;
+    }
+
+    function createDefaultUser(userId) {
+      return {
+        id: userId,
+        name: "",
+        role: "jefe",
+        course: "",
+        photo: "",
+        completed: {},
+        notes: {},
+        validations: {},
+        customTasks: [],
+        updatedAt: new Date().toISOString()
+      };
+    }
+
+    function getActiveUsers() {
+      return Object.values(state.users).filter(
+        u => u && (u.name || Object.keys(u.completed || {}).length > 0 || u.id === state.currentUserId)
+      );
+    }
+
+    function setSyncIndicator(text, tone = "neutral") {
+      const ind = document.getElementById("sync-indicator");
+      if (!ind) return;
+      ind.textContent = text;
+      const styles = {
+        neutral: "text-xs text-slate-500 font-medium",
+        ok: "text-xs text-emerald-600 font-semibold",
+        saving: "text-xs text-indigo-600 font-medium",
+        error: "text-xs text-rose-600 font-bold"
+      };
+      ind.className = styles[tone] || styles.neutral;
+    }
+
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toast-container");
+      if (!container) return;
+      const colors = {
+        success: "bg-emerald-700 text-white",
+        error: "bg-rose-700 text-white",
+        info: "bg-slate-900 text-white"
+      };
+      const toast = document.createElement("div");
+      toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold transition-opacity duration-300 ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.classList.add("opacity-0");
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    function renderValidationBadge(val) {
+      if (!val) return "";
+      const by = escapeHtml(val.by || "Gestión");
+      const comment = val.comment ? `: ${escapeHtml(val.comment)}` : "";
+      if (val.status === "approved") {
+        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-100 text-emerald-800">✔ Confirmado por ${by}</span>`;
+      }
+      if (val.status === "rejected") {
+        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-100 text-rose-800">✖ Observado por ${by}${comment}</span>`;
+      }
+      return "";
+    }
+
+    function getUserSignature(user) {
+      if (!user) return "";
+      return JSON.stringify({
+        name: user.name || "",
+        role: user.role || "",
+        course: user.course || "",
+        photo: user.photo || "",
+        completed: user.completed || {},
+        notes: user.notes || {},
+        validations: user.validations || {},
+        customTasks: user.customTasks || [],
+        taskOverrides: user.taskOverrides || {},
+        hiddenTasks: user.hiddenTasks || {},
+        masterTasks: state.masterTasks
+      });
+    }
+
+    function getAllCategories() {
+      const set = new Set();
+      state.masterTasks.forEach(t => { if (t.cat) set.add(t.cat); });
+      Object.values(state.users).forEach(u => {
+        (u.customTasks || []).forEach(c => { if (c.cat) set.add(c.cat); });
+      });
+      return Array.from(set);
+    }
+
+    function refreshCategoriesDatalist() {
+      const dl = document.getElementById("tpl-categories-datalist");
+      if (!dl) return;
+      dl.innerHTML = getAllCategories()
+        .map(cat => `<option value="${escapeHtml(cat)}"></option>`)
+        .join("");
+    }
+
+    // =========================================================================
+    // INICIALIZACIÓN Y CONEXIÓN A LA NUBE (SEGURA CON getDoc + merge)
+    // =========================================================================
+    async function init() {
+      updateCountdown();
+      setInterval(updateCountdown, 60000);
+      setupDelegatedEvents();
+
+      const isConfigured = firebaseConfig.apiKey && !firebaseConfig.apiKey.includes("PEGA_AQUI");
+
+      if (isConfigured) {
+        try {
+          const app = initializeApp(firebaseConfig);
+          const auth = getAuth(app);
+          db = getFirestore(app);
+          state.cloudEnabled = true;
+
+          onAuthStateChanged(auth, async (user) => {
+            if (user) {
+              let targetUid = user.uid;
+              try {
+                const savedLinkedUid = localStorage.getItem(LINKED_USER_KEY);
+                if (savedLinkedUid) {
+                  const linkedSnap = await getDoc(doc(db, COLLECTION_NAME, savedLinkedUid));
+                  if (linkedSnap.exists()) {
+                    targetUid = savedLinkedUid;
+                  }
+                }
+              } catch (e) {
+                console.error("Error leyendo sesión vinculada:", e);
+              }
+              const changedUser = state.currentUserId !== targetUid;
+              state.currentUserId = targetUid;
+              await loadTemplateFromCloud();
+              await ensureCurrentUserInCloud(targetUid);
+              if (changedUser || !unsubscribeUsers) {
+                listenToCloudUsers();
+              }
+              if (!unsubscribeTemplate) {
+                listenToCloudTemplate();
+              }
+            }
+          });
+
+          await signInAnonymously(auth);
+        } catch (err) {
+          console.error("Error conectando Firebase:", err);
+          fallbackToLocal("Error de configuración Firebase (usando modo local)");
+        }
+      } else {
+        fallbackToLocal("Modo local (falta pegar credenciales Firebase)");
+      }
+    }
+
+    async function ensureCurrentUserInCloud(userId) {
+      if (!state.cloudEnabled || !db || !userId) return;
+      if (initUserPromise) return initUserPromise;
+
+      initUserPromise = (async () => {
+        try {
+          const userRef = doc(db, COLLECTION_NAME, userId);
+          const snap = await getDoc(userRef);
+          if (snap.exists()) {
+            state.users[userId] = { id: userId, ...snap.data() };
+          } else {
+            const freshUser = createDefaultUser(userId);
+            state.users[userId] = freshUser;
+            await setDoc(userRef, freshUser, { merge: true });
+          }
+          syncInputsFromUser();
+          renderAll(true);
+        } catch (err) {
+          console.error("Error verificando usuario en Firestore:", err);
+          setSyncIndicator("● Error verificando sesión en la nube", "error");
+        } finally {
+          initUserPromise = null;
+        }
+      })();
+
+      return initUserPromise;
+    }
+
+    function applyTemplateTasks(tasks) {
+      if (!Array.isArray(tasks) || tasks.length === 0) return;
+      state.masterTasks = tasks
+        .filter(t => t && t.id && t.text && t.cat && Array.isArray(t.roles))
+        .map(t => ({
+          id: String(t.id),
+          cat: String(t.cat),
+          text: String(t.text),
+          roles: [...t.roles]
+        }));
+      refreshCategoriesDatalist();
+    }
+
+    async function loadTemplateFromCloud() {
+      if (!state.cloudEnabled || !db) return;
+      try {
+        const snap = await getDoc(doc(db, CONFIG_COLLECTION, TEMPLATE_DOC_ID));
+        if (snap.exists()) {
+          const data = snap.data();
+          if (data && Array.isArray(data.tasks) && data.tasks.length > 0) {
+            applyTemplateTasks(data.tasks);
+          }
+        }
+      } catch (err) {
+        console.error("Error leyendo plantilla desde config_institucional:", err);
+      }
+    }
+
+    function listenToCloudTemplate() {
+      if (!state.cloudEnabled || !db) return;
+      if (unsubscribeTemplate) {
+        unsubscribeTemplate();
+        unsubscribeTemplate = null;
+      }
+      unsubscribeTemplate = onSnapshot(
+        doc(db, CONFIG_COLLECTION, TEMPLATE_DOC_ID),
+        (docSnap) => {
+          if (docSnap.exists()) {
+            const data = docSnap.data();
+            if (data && Array.isArray(data.tasks) && data.tasks.length > 0) {
+              applyTemplateTasks(data.tasks);
+              renderAll(true);
+              if (!document.getElementById("view-dashboard").classList.contains("hidden")) {
+                renderDashboard();
+              }
+              if (state.userTemplateTargetId && !document.getElementById("user-template-modal").classList.contains("hidden")) {
+                renderUserTemplateModal();
+              }
+            }
+          }
+        },
+        (err) => {
+          console.error("Error escuchando plantilla en vivo:", err);
+        }
+      );
+    }
+
+    function fallbackToLocal(msg) {
+      state.cloudEnabled = false;
+      state.currentUserId = "local_user_1";
+      try {
+        const savedTpl = localStorage.getItem(LOCAL_TEMPLATE_KEY);
+        if (savedTpl) {
+          const parsedTpl = JSON.parse(savedTpl);
+          if (Array.isArray(parsedTpl) && parsedTpl.length > 0) {
+            applyTemplateTasks(parsedTpl);
+          }
+        }
+      } catch (e) {
+        console.error("Error leyendo plantilla local:", e);
+      }
+      try {
+        const saved = localStorage.getItem(LOCAL_FALLBACK_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && typeof parsed.users === "object" && parsed.users !== null) {
+            state.users = parsed.users;
+          }
+        }
+      } catch (e) {
+        console.error("Error leyendo respaldo local:", e);
+        state.users = {};
+      }
+      if (!state.users[state.currentUserId]) {
+        state.users[state.currentUserId] = createDefaultUser(state.currentUserId);
+      }
+      syncInputsFromUser();
+      renderAll(true);
+      setSyncIndicator("● " + msg, "neutral");
+    }
+
+    function listenToCloudUsers() {
+      if (unsubscribeUsers) {
+        unsubscribeUsers();
+        unsubscribeUsers = null;
+      }
+
+      setSyncIndicator("● Conectado en vivo (Nube)", "ok");
+
+      unsubscribeUsers = onSnapshot(
+        collection(db, COLLECTION_NAME),
+        (snapshot) => {
+          const updatedUsers = {};
+          snapshot.forEach((docSnap) => {
+            updatedUsers[docSnap.id] = { id: docSnap.id, ...docSnap.data() };
+          });
+
+          // Preservar estado local en curso si el documento aún no termina de llegar del servidor
+          if (state.currentUserId && !updatedUsers[state.currentUserId] && state.users[state.currentUserId]) {
+            updatedUsers[state.currentUserId] = state.users[state.currentUserId];
+          }
+
+          state.users = updatedUsers;
+
+          if (state.currentUserId && state.users[state.currentUserId]) {
+            syncInputsFromUser();
+            const meSig = getUserSignature(state.users[state.currentUserId]);
+            if (meSig !== state.lastRenderedMeSignature) {
+              const activeEl = document.activeElement;
+              const typingInTasks = activeEl && activeEl.closest && activeEl.closest("#tasks-container") && activeEl.tagName === "INPUT" && activeEl.type === "text";
+              if (!typingInTasks) {
+                renderAll(true);
+              }
+            }
+          }
+
+          if (!document.getElementById("view-dashboard").classList.contains("hidden")) {
+            renderDashboard();
+          }
+
+          if (state.modalUserId && state.users[state.modalUserId]) {
+            const modalSig = getUserSignature(state.users[state.modalUserId]);
+            const activeEl = document.activeElement;
+            const typingInModal = activeEl && activeEl.closest && activeEl.closest("#modal-body") && activeEl.tagName === "INPUT";
+            if (modalSig !== state.lastRenderedModalSignature && !typingInModal) {
+              openAuditModal(state.modalUserId, true);
+            }
+          }
+        },
+        (error) => {
+          console.error("Error en sincronización en vivo:", error);
+          setSyncIndicator("● Sin conexión en vivo (revisa internet o permisos)", "error");
+          showToast("Error al sincronizar con la nube. Revisa tu conexión.", "error");
+        }
+      );
+    }
+
+    function syncInputsFromUser() {
+      const me = state.users[state.currentUserId];
+      if (!me) return;
+      const activeId = document.activeElement ? document.activeElement.id : "";
+      if (activeId !== "input-name" && !pendingProfileDirty) {
+        document.getElementById("input-name").value = me.name || "";
+      }
+      if (activeId !== "input-role") {
+        document.getElementById("input-role").value = me.role || "jefe";
+      }
+      if (activeId !== "input-course" && !pendingProfileDirty) {
+        document.getElementById("input-course").value = me.course || "";
+      }
+    }
+
+    async function saveUserPatch(userId, patch) {
+      const targetUser = state.users[userId];
+      if (!targetUser) return;
+      const updatedAt = new Date().toISOString();
+      targetUser.updatedAt = updatedAt;
+
+      if (state.cloudEnabled && db) {
+        setSyncIndicator("● Guardando cambios...", "saving");
+        try {
+          await setDoc(
+            doc(db, COLLECTION_NAME, userId),
+            { id: userId, ...patch, updatedAt },
+            { merge: true }
+          );
+          const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+          setSyncIndicator(`● Sincronizado en la nube (${timeStr})`, "ok");
+        } catch (e) {
+          console.error("Error guardando en Firestore:", e);
+          setSyncIndicator("● Error al guardar en la nube", "error");
+          showToast("No se pudo guardar el último cambio. Verifica tu conexión.", "error");
+        }
+      } else {
+        try {
+          localStorage.setItem(LOCAL_FALLBACK_KEY, JSON.stringify({ users: state.users }));
+        } catch (e) {
+          console.error("Error guardando en respaldo local:", e);
+        }
+      }
+    }
+
+    // =========================================================================
+    // EVENTOS DELEGADOS Y ACCESIBILIDAD
+    // =========================================================================
+    function setupDelegatedEvents() {
+      const tasksContainer = document.getElementById("tasks-container");
+      const dashGrid = document.getElementById("dash-cards-grid");
+      const modalBody = document.getElementById("modal-body");
+      const roleTplBody = document.getElementById("role-template-body");
+      const userTplBody = document.getElementById("user-template-body");
+
+      tasksContainer.addEventListener("change", (e) => {
+        const chk = e.target.closest("input[data-toggle-task]");
+        if (chk) {
+          toggleTask(chk.dataset.toggleTask);
+          return;
+        }
+        const noteInput = e.target.closest("input[data-note-task]");
+        if (noteInput) {
+          updateNote(noteInput.dataset.noteTask, noteInput.value);
+        }
+      });
+
+      dashGrid.addEventListener("click", (e) => {
+        const auditBtn = e.target.closest("button[data-open-audit]");
+        if (auditBtn) {
+          openAuditModal(auditBtn.dataset.openAudit);
+          return;
+        }
+        const userTplBtn = e.target.closest("button[data-open-user-tpl]");
+        if (userTplBtn) {
+          openUserTemplateModal(userTplBtn.dataset.openUserTpl);
+          return;
+        }
+        const photoBtn = e.target.closest("button[data-upload-photo]");
+        if (photoBtn) {
+          triggerPhotoUpload(photoBtn.dataset.uploadPhoto);
+        }
+      });
+
+      modalBody.addEventListener("click", (e) => {
+        const valBtn = e.target.closest("button[data-validate-status]");
+        if (valBtn) {
+          setTaskValidation(
+            valBtn.dataset.validateUser,
+            valBtn.dataset.validateTask,
+            valBtn.dataset.validateStatus
+          );
+        }
+      });
+
+      modalBody.addEventListener("change", (e) => {
+        const commentInput = e.target.closest("input[data-val-comment-task]");
+        if (commentInput) {
+          updateValidationComment(
+            commentInput.dataset.valCommentUser,
+            commentInput.dataset.valCommentTask,
+            commentInput.value
+          );
+        }
+      });
+
+      // Eventos del editor de plantillas por rol (solo admin)
+      roleTplBody.addEventListener("input", (e) => {
+        const textInput = e.target.closest("input[data-tpl-text-id]");
+        if (textInput) {
+          const item = state.templateDraft.find(t => t.id === textInput.dataset.tplTextId);
+          if (item) {
+            item.text = textInput.value;
+            markTemplateDirty(true);
+          }
+        }
+      });
+
+      roleTplBody.addEventListener("change", (e) => {
+        const roleChk = e.target.closest("input[data-tpl-role-toggle]");
+        if (roleChk) {
+          const taskId = roleChk.dataset.tplTaskId;
+          const roleKey = roleChk.dataset.tplRoleToggle;
+          const item = state.templateDraft.find(t => t.id === taskId);
+          if (!item) return;
+          if (roleChk.checked) {
+            if (!item.roles.includes(roleKey)) item.roles.push(roleKey);
+          } else {
+            item.roles = item.roles.filter(r => r !== roleKey);
+          }
+          markTemplateDirty(true);
+          renderRoleTemplateModal();
+        }
+      });
+
+      roleTplBody.addEventListener("click", (e) => {
+        const delBtn = e.target.closest("button[data-tpl-delete-id]");
+        if (delBtn) {
+          const taskId = delBtn.dataset.tplDeleteId;
+          if (!window.confirm("¿Quitar esta tarea de la plantilla? Los avances ya registrados en Firestore no se borran.")) return;
+          state.templateDraft = state.templateDraft.filter(t => t.id !== taskId);
+          markTemplateDirty(true);
+          renderRoleTemplateModal();
+        }
+      });
+
+      // Eventos del editor de plantilla individual por funcionario (solo admin)
+      userTplBody.addEventListener("change", (e) => {
+        const overrideInput = e.target.closest("input[data-user-override-task]");
+        if (overrideInput) {
+          updateUserTaskOverride(
+            overrideInput.dataset.userOverrideUser,
+            overrideInput.dataset.userOverrideTask,
+            overrideInput.value
+          );
+          return;
+        }
+        const customTextInput = e.target.closest("input[data-user-custom-edit]");
+        if (customTextInput) {
+          updateUserCustomTaskText(
+            customTextInput.dataset.userCustomUser,
+            customTextInput.dataset.userCustomEdit,
+            customTextInput.value
+          );
+        }
+      });
+
+      userTplBody.addEventListener("click", (e) => {
+        const toggleHideBtn = e.target.closest("button[data-user-toggle-hide]");
+        if (toggleHideBtn) {
+          toggleUserHiddenTask(
+            toggleHideBtn.dataset.userHideUser,
+            toggleHideBtn.dataset.userToggleHide
+          );
+          return;
+        }
+        const resetOverrideBtn = e.target.closest("button[data-user-reset-override]");
+        if (resetOverrideBtn) {
+          updateUserTaskOverride(
+            resetOverrideBtn.dataset.userOverrideUser,
+            resetOverrideBtn.dataset.userResetOverride,
+            ""
+          );
+          return;
+        }
+        const delCustomBtn = e.target.closest("button[data-user-custom-delete]");
+        if (delCustomBtn) {
+          deleteUserCustomTaskAdmin(
+            delCustomBtn.dataset.userCustomUser,
+            delCustomBtn.dataset.userCustomDelete
+          );
+        }
+      });
+
+      // Cerrar modales con Escape o clic en el fondo
+      document.getElementById("audit-modal").addEventListener("click", (e) => {
+        if (e.target.id === "audit-modal") closeAuditModal();
+      });
+      document.getElementById("admin-modal").addEventListener("click", (e) => {
+        if (e.target.id === "admin-modal") closeAdminModal();
+      });
+      document.getElementById("role-template-modal").addEventListener("click", (e) => {
+        if (e.target.id === "role-template-modal") closeRoleTemplateModal();
+      });
+      document.getElementById("user-template-modal").addEventListener("click", (e) => {
+        if (e.target.id === "user-template-modal") closeUserTemplateModal();
+      });
+      document.getElementById("resume-modal").addEventListener("click", (e) => {
+        if (e.target.id === "resume-modal") closeResumeModal();
+      });
+      document.getElementById("resume-list-body").addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-resume-uid]");
+        if (btn) selectExistingProfile(btn.dataset.resumeUid);
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          if (!document.getElementById("admin-modal").classList.contains("hidden")) {
+            closeAdminModal();
+          } else if (!document.getElementById("resume-modal").classList.contains("hidden")) {
+            closeResumeModal();
+          } else if (!document.getElementById("user-template-modal").classList.contains("hidden")) {
+            closeUserTemplateModal();
+          } else if (!document.getElementById("role-template-modal").classList.contains("hidden")) {
+            closeRoleTemplateModal();
+          } else if (!document.getElementById("audit-modal").classList.contains("hidden")) {
+            closeAuditModal();
+          }
+        }
+      });
+
+      window.addEventListener("beforeunload", () => {
+        flushProfileSave();
+      });
+    }
+
+    // =========================================================================
+    // LÓGICA DE INTERFAZ Y TAREAS
+    // =========================================================================
+    function updateCountdown() {
+      const now = new Date();
+      const diff = DEADLINE_DATE - now;
+      const el = document.getElementById("countdown-text");
+      if (diff <= 0) {
+        el.textContent = "Plazo de cierre cumplido (22 dic)";
+        return;
+      }
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+      el.textContent = `Quedan ${days} días y ${hours} hrs para el 22 de dic`;
+    }
+
+    window.switchView = function(view) {
+      flushProfileSave();
+      document.getElementById("view-cartilla").classList.toggle("hidden", view !== "cartilla");
+      document.getElementById("view-dashboard").classList.toggle("hidden", view !== "dashboard");
+
+      document.getElementById("tab-cartilla").className = view === "cartilla"
+        ? "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-indigo-600 text-white transition"
+        : "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition";
+
+      document.getElementById("tab-dashboard").className = view === "dashboard"
+        ? "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-indigo-600 text-white transition"
+        : "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition";
+
+      if (view === "dashboard") renderDashboard();
+      if (view === "cartilla") renderAll(true);
+    };
+
+    window.handleProfileChange = function() {
+      const me = state.users[state.currentUserId];
+      if (!me) return;
+      me.name = document.getElementById("input-name").value;
+      me.course = document.getElementById("input-course").value;
+      updateProfileHeader();
+      pendingProfileDirty = true;
+
+      if (profileSaveTimer) clearTimeout(profileSaveTimer);
+      profileSaveTimer = setTimeout(() => {
+        flushProfileSave();
+      }, 600);
+    };
+
+    window.flushProfileSave = function() {
+      if (profileSaveTimer) {
+        clearTimeout(profileSaveTimer);
+        profileSaveTimer = null;
+      }
+      if (!pendingProfileDirty) return;
+      pendingProfileDirty = false;
+      const me = state.users[state.currentUserId];
+      if (!me) return;
+      state.lastRenderedMeSignature = getUserSignature(me);
+      saveUserPatch(state.currentUserId, {
+        name: me.name || "",
+        course: me.course || ""
+      });
+    };
+
+    window.handleRoleChange = function() {
+      const me = state.users[state.currentUserId];
+      if (!me) return;
+      me.role = document.getElementById("input-role").value;
+      renderAll(true);
+      saveUserPatch(state.currentUserId, { role: me.role });
+    };
+
+    function getTasksForUser(user, includeHidden = false) {
+      const hidden = (user && user.hiddenTasks) || {};
+      const overrides = (user && user.taskOverrides) || {};
+      const base = state.masterTasks
+        .filter(t => Array.isArray(t.roles) && t.roles.includes(user.role))
+        .filter(t => includeHidden || !hidden[t.id])
+        .map(t => ({
+          ...t,
+          originalText: t.text,
+          text: overrides[t.id] || t.text,
+          isOverridden: !!overrides[t.id],
+          isHidden: !!hidden[t.id],
+          isCustom: false
+        }));
+      const custom = (user.customTasks || []).map(c => ({
+        ...c,
+        isCustom: true,
+        isHidden: false,
+        isOverridden: false
+      }));
+      return [...base, ...custom];
+    }
+
+    function calculateStats(user) {
+      const tasks = getTasksForUser(user);
+      const total = tasks.length;
+      const done = tasks.filter(t => user.completed && user.completed[t.id]).length;
+      const validations = user.validations || {};
+      const verified = tasks.filter(t => validations[t.id] && validations[t.id].status === "approved").length;
+      const rejected = tasks.filter(t => validations[t.id] && validations[t.id].status === "rejected").length;
+      const percent = total === 0 ? 0 : Math.round((done / total) * 100);
+      const verifiedPercent = total === 0 ? 0 : Math.round((verified / total) * 100);
+      return { total, done, verified, rejected, percent, verifiedPercent, tasks };
+    }
+
+    function updateProfileHeader() {
+      const me = state.users[state.currentUserId];
+      if (!me) return;
+      const initials = getInitials(me.name, "DC");
+      document.getElementById("profile-initials").textContent = initials;
+
+      const img = document.getElementById("profile-photo");
+      const initSpan = document.getElementById("profile-initials");
+      if (me.photo) {
+        img.src = me.photo;
+        img.classList.remove("hidden");
+        initSpan.classList.add("hidden");
+      } else {
+        img.classList.add("hidden");
+        initSpan.classList.remove("hidden");
+      }
+
+      document.getElementById("print-signer-name").textContent = me.name || "Firma Funcionario/a";
+      document.getElementById("print-signer-role").textContent = `${getRoleLabel(me.role)} ${me.course ? "· " + me.course : ""}`;
+    }
+
+    function renderAll(force = false) {
+      const me = state.users[state.currentUserId];
+      if (!me) return;
+      const sig = getUserSignature(me);
+      if (!force && sig === state.lastRenderedMeSignature) return;
+      state.lastRenderedMeSignature = sig;
+
+      updateProfileHeader();
+      const { total, done, verified, percent, tasks } = calculateStats(me);
+
+      // Mostrar sugerencia de retomar cartilla solo si la actual está vacía y existen otras con nombre
+      const resumeHint = document.getElementById("resume-hint-banner");
+      if (resumeHint) {
+        const hasOtherNamed = Object.values(state.users).some(
+          u => u && u.id !== state.currentUserId && String(u.name || "").trim().length > 0
+        );
+        const isCurrentEmpty = !String(me.name || "").trim() && done === 0;
+        resumeHint.classList.toggle("hidden", !(isCurrentEmpty && hasOtherNamed));
+      }
+
+      const circle = document.getElementById("progress-circle");
+      const circumference = 251.2;
+      circle.style.strokeDashoffset = circumference - (percent / 100) * circumference;
+      document.getElementById("progress-percent").textContent = percent + "%";
+      document.getElementById("count-done").textContent = done;
+      document.getElementById("count-total").textContent = total;
+      document.getElementById("count-verified").textContent = verified;
+      document.getElementById("count-total-2").textContent = total;
+
+      const badge = document.getElementById("status-badge");
+      if (verified === total && total > 0) {
+        badge.textContent = "✔ Validado 100% por Gestión";
+        badge.className = "inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800";
+      } else if (percent === 100) {
+        badge.textContent = "Declarado 100% · En revisión";
+        badge.className = "inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800";
+      } else {
+        badge.textContent = "En Proceso";
+        badge.className = "inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800";
+      }
+
+      const groups = {};
+      tasks.forEach(t => {
+        if (!groups[t.cat]) groups[t.cat] = [];
+        groups[t.cat].push(t);
+      });
+
+      const categories = Object.keys(groups);
+      const container = document.getElementById("tasks-container");
+      container.innerHTML = "";
+
+      categories.forEach((cat) => {
+        const catTasks = groups[cat];
+        const catDone = catTasks.filter(t => me.completed && me.completed[t.id]).length;
+
+        const card = document.createElement("div");
+        card.className = "bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden print-shadow-none";
+        card.innerHTML = `
+          <div class="bg-slate-50 px-5 py-3 border-b border-slate-200 flex items-center justify-between">
+            <h3 class="font-bold text-sm sm:text-base text-slate-800">${escapeHtml(cat)}</h3>
+            <span class="text-xs font-bold px-2.5 py-1 rounded-full ${catDone === catTasks.length ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-700'}">
+              ${catDone} / ${catTasks.length}
+            </span>
+          </div>
+          <div class="divide-y divide-slate-100">
+            ${catTasks.map(t => {
+              const safeTaskId = escapeHtml(t.id);
+              const checked = !!(me.completed && me.completed[t.id]);
+              const note = (me.notes && me.notes[t.id]) || "";
+              const val = (me.validations && me.validations[t.id]) || null;
+              const validationBadge = renderValidationBadge(val);
+
+              return `
+                <div class="p-4 hover:bg-slate-50/70 transition ${val && val.status === 'rejected' ? 'bg-rose-50/30' : ''}">
+                  <div class="flex items-start gap-3">
+                    <input type="checkbox" id="chk_${safeTaskId}" data-toggle-task="${safeTaskId}" ${checked ? "checked" : ""}
+                      class="mt-1 w-5 h-5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" />
+                    <div class="flex-1">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <label for="chk_${safeTaskId}" class="text-sm font-medium cursor-pointer ${checked ? 'line-through text-slate-400' : 'text-slate-800'}">
+                          ${escapeHtml(t.text)}
+                          ${t.isCustom ? '<span class="ml-1.5 inline-block px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-semibold no-print">Asignada</span>' : ''}
+                        </label>
+                        ${validationBadge}
+                      </div>
+                      <div class="mt-2 flex items-center gap-2 no-print">
+                        <input type="text" placeholder="Agregar observación del funcionario..." value="${escapeHtml(note)}"
+                          data-note-task="${safeTaskId}"
+                          class="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-400 outline-none text-slate-600" />
+                      </div>
+                      ${note ? `<p class="hidden print:block text-xs text-slate-500 mt-1">Obs. Funcionario: ${escapeHtml(note)}</p>` : ''}
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function toggleTask(taskId) {
+      const me = state.users[state.currentUserId];
+      if (!me) return;
+      if (!me.completed) me.completed = {};
+      me.completed[taskId] = !me.completed[taskId];
+      renderAll(true);
+      saveUserPatch(state.currentUserId, {
+        completed: { [taskId]: me.completed[taskId] }
+      });
+    }
+
+    function updateNote(taskId, val) {
+      const me = state.users[state.currentUserId];
+      if (!me) return;
+      if (!me.notes) me.notes = {};
+      me.notes[taskId] = val;
+      state.lastRenderedMeSignature = getUserSignature(me);
+      saveUserPatch(state.currentUserId, {
+        notes: { [taskId]: val }
+      });
+    }
+
+    window.copySummary = function() {
+      const me = state.users[state.currentUserId];
+      if (!me) return;
+      const { total, done, verified, percent, verifiedPercent } = calculateStats(me);
+      const msg = `*Avance Cierre Escolar 2026 (Lirmi)*\n👤 *Funcionario/a:* ${me.name || 'Sin nombre'}\n🎓 *Rol:* ${getRoleLabel(me.role)} ${me.course ? '(' + me.course + ')' : ''}\n📊 *Declarado:* ${percent}% (${done}/${total})\n✅ *Validado por Gestión:* ${verifiedPercent}% (${verified}/${total})\n📅 *Plazo:* 22 de diciembre`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(msg)
+          .then(() => showToast("Resumen copiado al portapapeles.", "success"))
+          .catch(() => showToast("No se pudo copiar automáticamente.", "error"));
+      } else {
+        showToast("Tu navegador no permite copiado automático.", "error");
+      }
+    };
+
+    // =========================================================================
+    // DASHBOARD, FOTOS ADMIN Y VALIDACIÓN DIRECTIVA
+    // =========================================================================
+    window.toggleAdminMode = function() {
+      if (state.isAdmin) return;
+      const modal = document.getElementById("admin-modal");
+      const input = document.getElementById("admin-password-input");
+      const errorEl = document.getElementById("admin-password-error");
+      input.value = "";
+      errorEl.classList.add("hidden");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      setTimeout(() => input.focus(), 50);
+    };
+
+    window.closeAdminModal = function() {
+      const modal = document.getElementById("admin-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    };
+
+    window.submitAdminLogin = function(event) {
+      event.preventDefault();
+      const input = document.getElementById("admin-password-input");
+      const errorEl = document.getElementById("admin-password-error");
+      if (input.value === ADMIN_PASSWORD) {
+        state.isAdmin = true;
+        document.getElementById("admin-banner").classList.remove("hidden");
+        document.getElementById("btn-admin").textContent = "🔓 Gestión Activa";
+        closeAdminModal();
+        renderDashboard();
+        showToast("Modo Gestión activado.", "success");
+      } else {
+        errorEl.classList.remove("hidden");
+        input.select();
+      }
+    };
+
+    window.updateValidatorRole = function() {
+      state.validatorRole = document.getElementById("validator-role-select").value;
+      if (state.modalUserId) {
+        document.getElementById("modal-current-validator").textContent = state.validatorRole;
+      }
+    };
+
+    window.logoutAdmin = function() {
+      state.isAdmin = false;
+      document.getElementById("admin-banner").classList.add("hidden");
+      document.getElementById("btn-admin").textContent = "🔒 Modo Gestión / Admin";
+      renderDashboard();
+      showToast("Saliste del Modo Gestión.", "info");
+    };
+
+    function triggerPhotoUpload(userId) {
+      if (!state.isAdmin) return;
+      state.adminTargetUserId = userId;
+      document.getElementById("admin-photo-input").click();
+    }
+
+    window.processAdminPhoto = function(event) {
+      const file = event.target.files[0];
+      if (!file || !state.adminTargetUserId) return;
+
+      const targetId = state.adminTargetUserId;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement("canvas");
+          const size = 200;
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext("2d");
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = (img.height - minSide) / 2;
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+
+          const compressed = canvas.toDataURL("image/jpeg", 0.75);
+          if (!state.users[targetId]) return;
+          state.users[targetId].photo = compressed;
+          saveUserPatch(targetId, { photo: compressed });
+          if (targetId === state.currentUserId) updateProfileHeader();
+          renderDashboard();
+          showToast("Foto actualizada correctamente.", "success");
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+      event.target.value = "";
+    };
+
+    function setTaskValidation(userId, taskId, status) {
+      if (!state.isAdmin) return;
+      const u = state.users[userId];
+      if (!u) return;
+      if (!u.validations) u.validations = {};
+
+      let patchValue;
+      if (u.validations[taskId] && u.validations[taskId].status === status) {
+        delete u.validations[taskId];
+        patchValue = deleteField();
+      } else {
+        const prevComment = (u.validations[taskId] && u.validations[taskId].comment) || "";
+        u.validations[taskId] = {
+          status: status,
+          by: state.validatorRole,
+          comment: prevComment,
+          at: new Date().toISOString()
+        };
+        patchValue = u.validations[taskId];
+      }
+
+      saveUserPatch(userId, {
+        validations: { [taskId]: patchValue }
+      });
+      openAuditModal(userId, true);
+      renderDashboard();
+      if (userId === state.currentUserId) renderAll(true);
+    }
+
+    function updateValidationComment(userId, taskId, comment) {
+      if (!state.isAdmin) return;
+      const u = state.users[userId];
+      if (!u) return;
+      if (!u.validations) u.validations = {};
+      if (!u.validations[taskId]) {
+        u.validations[taskId] = {
+          status: "rejected",
+          by: state.validatorRole,
+          comment: comment,
+          at: new Date().toISOString()
+        };
+      } else {
+        u.validations[taskId].comment = comment;
+        u.validations[taskId].by = state.validatorRole;
+        u.validations[taskId].at = new Date().toISOString();
+      }
+      state.lastRenderedModalSignature = getUserSignature(u);
+      saveUserPatch(userId, {
+        validations: { [taskId]: u.validations[taskId] }
+      });
+      renderDashboard();
+      if (userId === state.currentUserId) renderAll(true);
+    }
+
+    window.setDashFilter = function(filter) {
+      state.dashFilter = filter;
+      document.querySelectorAll(".dash-filter-btn").forEach(btn => {
+        btn.className = btn.dataset.filter === filter
+          ? "dash-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white"
+          : "dash-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200";
+      });
+      renderDashboard();
+    };
+
+    window.setDashStatusFilter = function(statusFilter) {
+      state.dashStatusFilter = statusFilter;
+      document.querySelectorAll(".dash-status-btn").forEach(btn => {
+        btn.className = btn.dataset.status === statusFilter
+          ? "dash-status-btn px-2.5 py-1 rounded-full font-semibold bg-indigo-600 text-white"
+          : "dash-status-btn px-2.5 py-1 rounded-full font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200";
+      });
+      renderDashboard();
+    };
+
+    window.setDashSearch = function(query) {
+      state.dashSearch = String(query || "").trim().toLowerCase();
+      renderDashboard();
+    };
+
+    function matchesStatusFilter(stats, statusFilter) {
+      if (statusFilter === "all") return true;
+      if (statusFilter === "rejected") return stats.rejected > 0;
+      if (statusFilter === "declared100") return stats.total > 0 && stats.percent === 100;
+      if (statusFilter === "verified100") return stats.total > 0 && stats.verifiedPercent === 100;
+      if (statusFilter === "in_progress") return stats.total === 0 || stats.verifiedPercent < 100;
+      return true;
+    }
+
+    function renderDashboard() {
+      const allUsers = getActiveUsers();
+
+      let sumPct = 0;
+      let sumVerPct = 0;
+      let fullyVerifiedCount = 0;
+      let rejectedUsersCount = 0;
+
+      const userStatsMap = new Map();
+      allUsers.forEach(u => {
+        const s = calculateStats(u);
+        userStatsMap.set(u.id, s);
+        sumPct += s.percent;
+        sumVerPct += s.verifiedPercent;
+        if (s.verifiedPercent === 100 && s.total > 0) fullyVerifiedCount++;
+        if (s.rejected > 0) rejectedUsersCount++;
+      });
+
+      document.getElementById("dash-avg").textContent = (allUsers.length ? Math.round(sumPct / allUsers.length) : 0) + "%";
+      document.getElementById("dash-verified-avg").textContent = (allUsers.length ? Math.round(sumVerPct / allUsers.length) : 0) + "%";
+      document.getElementById("dash-completed-users").textContent = `${fullyVerifiedCount} / ${allUsers.length}`;
+      document.getElementById("dash-rejected-users").textContent = rejectedUsersCount;
+
+      const filtered = allUsers.filter(u => {
+        if (state.dashFilter !== "all" && u.role !== state.dashFilter) return false;
+        const stats = userStatsMap.get(u.id);
+        if (!matchesStatusFilter(stats, state.dashStatusFilter)) return false;
+        if (state.dashSearch) {
+          const haystack = `${u.name || ""} ${u.course || ""} ${getRoleLabel(u.role)}`.toLowerCase();
+          if (!haystack.includes(state.dashSearch)) return false;
+        }
+        return true;
+      });
+
+      const grid = document.getElementById("dash-cards-grid");
+      grid.innerHTML = "";
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+            No se encontraron funcionarios con los filtros actuales.
+          </div>
+        `;
+        return;
+      }
+
+      filtered.forEach(u => {
+        const { total, done, verified, rejected, percent, verifiedPercent } = userStatsMap.get(u.id);
+        const displayName = u.name || "Funcionario/a sin nombre";
+        const initials = getInitials(displayName, "FN");
+        const safeUserId = escapeHtml(u.id);
+
+        const card = document.createElement("div");
+        card.className = `bg-white rounded-2xl border ${rejected > 0 ? 'border-rose-300' : 'border-slate-200'} p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between`;
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center gap-3.5">
+              <div class="w-14 h-14 rounded-xl bg-indigo-100 text-indigo-700 font-bold text-lg flex items-center justify-center overflow-hidden shrink-0 border border-indigo-200">
+                ${u.photo ? `<img src="${escapeHtml(u.photo)}" alt="${escapeHtml(displayName)}" class="w-full h-full object-cover" />` : `<span>${escapeHtml(initials)}</span>`}
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-1">
+                  <h4 class="font-bold text-slate-900 text-sm truncate">${escapeHtml(displayName)}</h4>
+                  ${rejected > 0 ? `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px] font-bold shrink-0">${rejected} reparo(s)</span>` : ''}
+                </div>
+                <p class="text-xs text-indigo-600 font-medium truncate">${escapeHtml(getRoleLabel(u.role))}</p>
+                <p class="text-xs text-slate-500 truncate">${escapeHtml(u.course || "Sin curso asignado")}</p>
+              </div>
+            </div>
+
+            <div class="mt-4">
+              <div class="flex justify-between text-[11px] font-semibold mb-1">
+                <span class="text-slate-600">Declarado (${done}/${total})</span>
+                <span class="text-indigo-600">${percent}%</span>
+              </div>
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full rounded-full bg-indigo-500 transition-all duration-500" style="width: ${percent}%"></div>
+              </div>
+            </div>
+
+            <div class="mt-2.5">
+              <div class="flex justify-between text-[11px] font-semibold mb-1">
+                <span class="text-emerald-800">Validado Gestión (${verified}/${total})</span>
+                <span class="text-emerald-700">${verifiedPercent}%</span>
+              </div>
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full rounded-full bg-emerald-500 transition-all duration-500" style="width: ${verifiedPercent}%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+            <button type="button" data-open-audit="${safeUserId}" class="text-xs font-bold text-indigo-700 hover:text-indigo-900">
+              ${state.isAdmin ? '✔ Revisar y Validar →' : 'Ver detalle →'}
+            </button>
+            ${state.isAdmin ? `
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-open-user-tpl="${safeUserId}" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold">
+                  ✏️ Plantilla
+                </button>
+                <button type="button" data-upload-photo="${safeUserId}" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold">
+                  📷 Foto
+                </button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function openAuditModal(userId, preserveScroll = false) {
+      state.modalUserId = userId;
+      const u = state.users[userId];
+      if (!u) return;
+
+      const body = document.getElementById("modal-body");
+      const prevScrollTop = preserveScroll ? body.scrollTop : 0;
+
+      state.lastRenderedModalSignature = getUserSignature(u);
+      const { tasks } = calculateStats(u);
+      document.getElementById("modal-user-name").textContent = u.name || "Funcionario/a sin nombre";
+      document.getElementById("modal-user-meta").textContent = `${getRoleLabel(u.role)} · ${u.course || "Sin curso"}`;
+
+      const hint = document.getElementById("modal-validator-hint");
+      if (state.isAdmin) {
+        hint.classList.remove("hidden");
+        document.getElementById("modal-current-validator").textContent = state.validatorRole;
+      } else {
+        hint.classList.add("hidden");
+      }
+
+      const safeUserId = escapeHtml(u.id);
+      body.innerHTML = tasks.map(t => {
+        const safeTaskId = escapeHtml(t.id);
+        const isDone = !!(u.completed && u.completed[t.id]);
+        const note = u.notes && u.notes[t.id];
+        const val = (u.validations && u.validations[t.id]) || null;
+
+        let cardBg = "bg-slate-50 border-slate-200";
+        if (val && val.status === "approved") cardBg = "bg-emerald-50/70 border-emerald-300";
+        else if (val && val.status === "rejected") cardBg = "bg-rose-50/70 border-rose-300";
+        else if (isDone) cardBg = "bg-indigo-50/40 border-indigo-200";
+
+        return `
+          <div class="p-3 rounded-xl border ${cardBg}">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-start gap-2.5">
+                <span class="mt-0.5 text-xs font-bold px-1.5 py-0.5 rounded shrink-0 ${isDone ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-200 text-slate-600'}">
+                  ${isDone ? 'Declarado ✔' : 'Pendiente'}
+                </span>
+                <div>
+                  <p class="text-xs font-semibold text-slate-900">${escapeHtml(t.text)}</p>
+                  ${note ? `<p class="text-[11px] text-slate-600 mt-1">💬 Funcionario: <em>"${escapeHtml(note)}"</em></p>` : ''}
+                  ${val ? `
+                    <p class="text-[11px] font-bold mt-1 ${val.status === 'approved' ? 'text-emerald-700' : 'text-rose-700'}">
+                      ${val.status === 'approved' ? '✔ Confirmado conforme' : '✖ No cumple / Observado'} por ${escapeHtml(val.by || 'Gestión')}
+                      ${val.comment ? ` — "${escapeHtml(val.comment)}"` : ''}
+                    </p>
+                  ` : ''}
+                </div>
+              </div>
+
+              ${state.isAdmin ? `
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" data-validate-user="${safeUserId}" data-validate-task="${safeTaskId}" data-validate-status="approved"
+                    class="px-2.5 py-1 rounded-lg text-xs font-bold border transition ${val && val.status === 'approved' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-emerald-700 border-emerald-300 hover:bg-emerald-50'}">
+                    ✔ Cumple
+                  </button>
+                  <button type="button" data-validate-user="${safeUserId}" data-validate-task="${safeTaskId}" data-validate-status="rejected"
+                    class="px-2.5 py-1 rounded-lg text-xs font-bold border transition ${val && val.status === 'rejected' ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-rose-700 border-rose-300 hover:bg-rose-50'}">
+                    ✖ No cumple
+                  </button>
+                </div>
+              ` : ''}
+            </div>
+
+            ${state.isAdmin ? `
+              <div class="mt-2 pt-2 border-t border-slate-200/70">
+                <input type="text" placeholder="Observación de ${escapeHtml(state.validatorRole)}..."
+                  value="${val && val.comment ? escapeHtml(val.comment) : ''}"
+                  data-val-comment-user="${safeUserId}" data-val-comment-task="${safeTaskId}"
+                  class="w-full text-xs px-2.5 py-1 rounded-lg border border-slate-300 bg-white focus:border-indigo-500 outline-none" />
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join("");
+
+      const modal = document.getElementById("audit-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      body.scrollTop = prevScrollTop;
+    }
+
+    window.closeAuditModal = function() {
+      state.modalUserId = null;
+      state.lastRenderedModalSignature = "";
+      const modal = document.getElementById("audit-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    };
+
+    // =========================================================================
+    // EDITOR DE PLANTILLAS POR ROL (config_institucional) — SOLO ADMIN
+    // =========================================================================
+    function markTemplateDirty(dirty) {
+      state.templateDirty = dirty;
+      const badge = document.getElementById("tpl-dirty-badge");
+      if (badge) badge.classList.toggle("hidden", !dirty);
+    }
+
+    window.openRoleTemplateModal = function() {
+      if (!state.isAdmin) return;
+      state.templateDraft = state.masterTasks.map(t => ({ ...t, roles: [...t.roles] }));
+      markTemplateDirty(false);
+      refreshCategoriesDatalist();
+      selectTemplateRole(state.selectedTemplateRole || "jefe");
+      const modal = document.getElementById("role-template-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    };
+
+    window.closeRoleTemplateModal = function() {
+      if (state.templateDirty && !window.confirm("Tienes cambios sin guardar en la plantilla. ¿Cerrar sin guardar?")) {
+        return;
+      }
+      markTemplateDirty(false);
+      const modal = document.getElementById("role-template-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    };
+
+    window.selectTemplateRole = function(role) {
+      state.selectedTemplateRole = role;
+      document.querySelectorAll(".tpl-role-btn").forEach(btn => {
+        btn.className = btn.dataset.tplRole === role
+          ? "tpl-role-btn px-3 py-1 rounded-full text-xs font-semibold bg-indigo-600 text-white"
+          : "tpl-role-btn px-3 py-1 rounded-full text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-100";
+      });
+      renderRoleTemplateModal();
+    };
+
+    function renderRoleTemplateModal() {
+      const role = state.selectedTemplateRole;
+      const body = document.getElementById("role-template-body");
+      const roleTasks = state.templateDraft.filter(t => t.roles.includes(role));
+
+      if (roleTasks.length === 0) {
+        body.innerHTML = `<p class="text-xs text-slate-500 text-center py-6">No hay tareas asignadas a ${escapeHtml(getRoleLabel(role))}. Agrega una abajo.</p>`;
+        return;
+      }
+
+      const groups = {};
+      roleTasks.forEach(t => {
+        if (!groups[t.cat]) groups[t.cat] = [];
+        groups[t.cat].push(t);
+      });
+
+      const roleShort = [
+        { key: "jefe", label: "Prof. Jefe" },
+        { key: "asignatura", label: "Asignatura" },
+        { key: "pie", label: "PIE" },
+        { key: "asistente", label: "Asistente" }
+      ];
+
+      body.innerHTML = Object.keys(groups).map(cat => `
+        <div class="rounded-xl border border-slate-200 overflow-hidden">
+          <div class="bg-slate-50 px-3.5 py-2 border-b border-slate-200 text-xs font-bold text-slate-700">
+            ${escapeHtml(cat)}
+          </div>
+          <div class="divide-y divide-slate-100">
+            ${groups[cat].map(t => {
+              const safeId = escapeHtml(t.id);
+              return `
+                <div class="p-3 space-y-2 bg-white">
+                  <div class="flex items-center gap-2">
+                    <input type="text" value="${escapeHtml(t.text)}" data-tpl-text-id="${safeId}"
+                      class="flex-1 text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 focus:border-indigo-500 outline-none" />
+                    <button type="button" data-tpl-delete-id="${safeId}" title="Quitar tarea de la plantilla"
+                      class="px-2 py-1 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 shrink-0">
+                      Eliminar
+                    </button>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-600">
+                    <span class="font-semibold text-slate-400">Aplica a:</span>
+                    ${roleShort.map(r => `
+                      <label class="inline-flex items-center gap-1 cursor-pointer">
+                        <input type="checkbox" data-tpl-task-id="${safeId}" data-tpl-role-toggle="${r.key}" ${t.roles.includes(r.key) ? "checked" : ""}
+                          class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                        <span>${r.label}</span>
+                      </label>
+                    `).join("")}
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    window.addRoleTemplateTask = function() {
+      if (!state.isAdmin) return;
+      const catInput = document.getElementById("tpl-new-cat");
+      const textInput = document.getElementById("tpl-new-text");
+      const cat = catInput.value.trim() || "5. Cierre Administrativo y Pastoral Institucional";
+      const text = textInput.value.trim();
+      if (!text) {
+        showToast("Escribe el texto de la tarea antes de agregar.", "error");
+        textInput.focus();
+        return;
+      }
+      state.templateDraft.push({
+        id: "tpl_" + Date.now(),
+        cat,
+        text,
+        roles: [state.selectedTemplateRole]
+      });
+      textInput.value = "";
+      markTemplateDirty(true);
+      renderRoleTemplateModal();
+    };
+
+    window.resetDefaultTemplate = function() {
+      if (!state.isAdmin) return;
+      if (!window.confirm("¿Restaurar la plantilla original predeterminada? Deberás pulsar 'Guardar plantilla' para aplicarla en la nube.")) return;
+      state.templateDraft = MASTER_TASKS.map(t => ({ ...t, roles: [...t.roles] }));
+      markTemplateDirty(true);
+      renderRoleTemplateModal();
+    };
+
+    window.saveRoleTemplateToCloud = async function() {
+      if (!state.isAdmin) return;
+      const cleaned = state.templateDraft
+        .map(t => ({ ...t, text: t.text.trim(), cat: t.cat.trim() }))
+        .filter(t => t.text && t.cat && t.roles.length > 0);
+
+      if (cleaned.length === 0) {
+        showToast("La plantilla debe contener al menos una tarea con un rol asignado.", "error");
+        return;
+      }
+
+      applyTemplateTasks(cleaned);
+
+      if (state.cloudEnabled && db) {
+        try {
+          await setDoc(
+            doc(db, CONFIG_COLLECTION, TEMPLATE_DOC_ID),
+            {
+              tasks: state.masterTasks,
+              updatedAt: new Date().toISOString(),
+              updatedBy: state.validatorRole
+            },
+            { merge: true }
+          );
+          markTemplateDirty(false);
+          showToast("Plantilla por rol guardada en la nube.", "success");
+        } catch (err) {
+          console.error("Error guardando plantilla en config_institucional:", err);
+          showToast("Error al guardar la plantilla en Firestore.", "error");
+          return;
+        }
+      } else {
+        try {
+          localStorage.setItem(LOCAL_TEMPLATE_KEY, JSON.stringify(state.masterTasks));
+          markTemplateDirty(false);
+          showToast("Plantilla guardada en modo local.", "success");
+        } catch (e) {
+          console.error(e);
+        }
+      }
+
+      renderAll(true);
+      renderDashboard();
+    };
+
+    // =========================================================================
+    // EDITOR DE PLANTILLA INDIVIDUAL POR FUNCIONARIO — SOLO ADMIN
+    // =========================================================================
+    function openUserTemplateModal(userId) {
+      if (!state.isAdmin) return;
+      const u = state.users[userId];
+      if (!u) return;
+      state.userTemplateTargetId = userId;
+      refreshCategoriesDatalist();
+      document.getElementById("user-tpl-name").textContent = `Plantilla de ${u.name || "Funcionario/a sin nombre"}`;
+      document.getElementById("user-tpl-meta").textContent = `${getRoleLabel(u.role)} · ${u.course || "Sin curso"}`;
+      renderUserTemplateModal();
+      const modal = document.getElementById("user-template-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    window.closeUserTemplateModal = function() {
+      state.userTemplateTargetId = null;
+      const modal = document.getElementById("user-template-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    };
+
+    function renderUserTemplateModal() {
+      const userId = state.userTemplateTargetId;
+      const u = state.users[userId];
+      if (!u) return;
+
+      const body = document.getElementById("user-template-body");
+      const prevScroll = body.scrollTop;
+      const allTasks = getTasksForUser(u, true);
+      const safeUserId = escapeHtml(u.id);
+
+      const groups = {};
+      allTasks.forEach(t => {
+        if (!groups[t.cat]) groups[t.cat] = [];
+        groups[t.cat].push(t);
+      });
+
+      body.innerHTML = Object.keys(groups).map(cat => `
+        <div class="rounded-xl border border-slate-200 overflow-hidden">
+          <div class="bg-slate-50 px-3.5 py-2 border-b border-slate-200 text-xs font-bold text-slate-700">
+            ${escapeHtml(cat)}
+          </div>
+          <div class="divide-y divide-slate-100">
+            ${groups[cat].map(t => {
+              const safeTaskId = escapeHtml(t.id);
+              if (t.isCustom) {
+                return `
+                  <div class="p-3 bg-indigo-50/30 flex flex-col sm:flex-row sm:items-center gap-2">
+                    <span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[10px] font-bold shrink-0 self-start sm:self-center">Exclusiva</span>
+                    <input type="text" value="${escapeHtml(t.text)}" data-user-custom-user="${safeUserId}" data-user-custom-edit="${safeTaskId}"
+                      class="flex-1 text-xs px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-white focus:border-indigo-500 outline-none" />
+                    <button type="button" data-user-custom-user="${safeUserId}" data-user-custom-delete="${safeTaskId}"
+                      class="px-2.5 py-1 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 shrink-0">
+                      Eliminar
+                    </button>
+                  </div>
+                `;
+              }
+
+              return `
+                <div class="p-3 space-y-2 ${t.isHidden ? 'bg-slate-100/80 opacity-75' : 'bg-white'}">
+                  <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+                    <input type="text" value="${escapeHtml(t.text)}" ${t.isHidden ? "disabled" : ""}
+                      data-user-override-user="${safeUserId}" data-user-override-task="${safeTaskId}"
+                      class="flex-1 text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white disabled:bg-slate-100 focus:border-indigo-500 outline-none ${t.isHidden ? 'line-through text-slate-400' : ''}" />
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      ${t.isOverridden && !t.isHidden ? `
+                        <button type="button" data-user-override-user="${safeUserId}" data-user-reset-override="${safeTaskId}"
+                          class="px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-600">
+                          Restaurar texto
+                        </button>
+                      ` : ''}
+                      <button type="button" data-user-hide-user="${safeUserId}" data-user-toggle-hide="${safeTaskId}"
+                        class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition ${t.isHidden ? 'bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'}">
+                        ${t.isHidden ? 'Mostrar tarea' : 'Ocultar'}
+                      </button>
+                    </div>
+                  </div>
+                  ${t.isHidden ? '<p class="text-[11px] text-slate-500">Oculta para este funcionario (no suma al porcentaje de avance).</p>' : ''}
+                  ${t.isOverridden && !t.isHidden ? `<p class="text-[11px] text-indigo-600">Texto personalizado (original: "${escapeHtml(t.originalText)}")</p>` : ''}
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `).join("");
+
+      body.scrollTop = prevScroll;
+    }
+
+    function updateUserTaskOverride(userId, taskId, newText) {
+      if (!state.isAdmin) return;
+      const u = state.users[userId];
+      if (!u) return;
+      const baseTask = state.masterTasks.find(t => t.id === taskId);
+      const trimmed = String(newText || "").trim();
+      if (!u.taskOverrides) u.taskOverrides = {};
+
+      let patchVal;
+      if (!trimmed || (baseTask && trimmed === baseTask.text)) {
+        delete u.taskOverrides[taskId];
+        patchVal = deleteField();
+      } else {
+        u.taskOverrides[taskId] = trimmed;
+        patchVal = trimmed;
+      }
+
+      saveUserPatch(userId, { taskOverrides: { [taskId]: patchVal } });
+      renderUserTemplateModal();
+      renderDashboard();
+      if (userId === state.currentUserId) renderAll(true);
+    }
+
+    function toggleUserHiddenTask(userId, taskId) {
+      if (!state.isAdmin) return;
+      const u = state.users[userId];
+      if (!u) return;
+      if (!u.hiddenTasks) u.hiddenTasks = {};
+
+      let patchVal;
+      if (u.hiddenTasks[taskId]) {
+        delete u.hiddenTasks[taskId];
+        patchVal = deleteField();
+      } else {
+        u.hiddenTasks[taskId] = true;
+        patchVal = true;
+      }
+
+      saveUserPatch(userId, { hiddenTasks: { [taskId]: patchVal } });
+      renderUserTemplateModal();
+      renderDashboard();
+      if (userId === state.currentUserId) renderAll(true);
+    }
+
+    window.addUserExclusiveTask = function() {
+      if (!state.isAdmin || !state.userTemplateTargetId) return;
+      const userId = state.userTemplateTargetId;
+      const u = state.users[userId];
+      if (!u) return;
+
+      const catInput = document.getElementById("user-tpl-new-cat");
+      const textInput = document.getElementById("user-tpl-new-text");
+      const cat = catInput.value.trim() || "5. Cierre Administrativo y Pastoral Institucional";
+      const text = textInput.value.trim();
+      if (!text) {
+        showToast("Escribe la descripción de la tarea.", "error");
+        textInput.focus();
+        return;
+      }
+
+      if (!u.customTasks) u.customTasks = [];
+      u.customTasks.push({
+        id: "custom_" + Date.now(),
+        cat,
+        text,
+        roles: [u.role]
+      });
+      textInput.value = "";
+      saveUserPatch(userId, { customTasks: u.customTasks });
+      renderUserTemplateModal();
+      renderDashboard();
+      if (userId === state.currentUserId) renderAll(true);
+      showToast("Tarea exclusiva agregada al funcionario.", "success");
+    };
+
+    function updateUserCustomTaskText(userId, taskId, newText) {
+      if (!state.isAdmin) return;
+      const u = state.users[userId];
+      if (!u || !Array.isArray(u.customTasks)) return;
+      const trimmed = String(newText || "").trim();
+      if (!trimmed) return;
+      const target = u.customTasks.find(t => t.id === taskId);
+      if (!target) return;
+      target.text = trimmed;
+      saveUserPatch(userId, { customTasks: u.customTasks });
+      renderDashboard();
+      if (userId === state.currentUserId) renderAll(true);
+    }
+
+    function deleteUserCustomTaskAdmin(userId, taskId) {
+      if (!state.isAdmin) return;
+      const u = state.users[userId];
+      if (!u) return;
+      if (!window.confirm("¿Eliminar esta tarea exclusiva del funcionario?")) return;
+      u.customTasks = (u.customTasks || []).filter(t => t.id !== taskId);
+      if (u.completed) delete u.completed[taskId];
+      if (u.notes) delete u.notes[taskId];
+      if (u.validations) delete u.validations[taskId];
+      saveUserPatch(userId, {
+        customTasks: u.customTasks,
+        completed: { [taskId]: deleteField() },
+        notes: { [taskId]: deleteField() },
+        validations: { [taskId]: deleteField() }
+      });
+      renderUserTemplateModal();
+      renderDashboard();
+      if (userId === state.currentUserId) renderAll(true);
+      showToast("Tarea exclusiva eliminada.", "info");
+    }
+
+    window.openResumeModal = function() {
+      const input = document.getElementById("resume-search-input");
+      if (input) input.value = "";
+      renderResumeList();
+      const modal = document.getElementById("resume-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      setTimeout(() => { if (input) input.focus(); }, 50);
+    };
+
+    window.closeResumeModal = function() {
+      const modal = document.getElementById("resume-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    };
+
+    window.renderResumeList = function() {
+      const body = document.getElementById("resume-list-body");
+      const query = String(document.getElementById("resume-search-input")?.value || "").trim().toLowerCase();
+      const candidates = Object.values(state.users)
+        .filter(u => u && String(u.name || "").trim().length > 0)
+        .filter(u => {
+          if (!query) return true;
+          return `${u.name || ""} ${u.course || ""} ${getRoleLabel(u.role)}`.toLowerCase().includes(query);
+        })
+        .sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "es"));
+
+      if (candidates.length === 0) {
+        body.innerHTML = `<p class="text-xs text-slate-500 text-center py-6">No se encontraron cartillas registradas con ese criterio.</p>`;
+        return;
+      }
+
+      body.innerHTML = candidates.map(u => {
+        const s = calculateStats(u);
+        const isCurrent = u.id === state.currentUserId;
+        const safeUid = escapeHtml(u.id);
+        return `
+          <div class="p-3 rounded-xl border ${isCurrent ? 'border-indigo-300 bg-indigo-50/50' : 'border-slate-200 bg-white'} flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <p class="text-xs font-bold text-slate-900 truncate">${escapeHtml(u.name)}</p>
+              <p class="text-[11px] text-indigo-600 truncate">${escapeHtml(getRoleLabel(u.role))}${u.course ? ' · ' + escapeHtml(u.course) : ''}</p>
+              <p class="text-[11px] text-slate-500">Declarado: ${s.percent}% (${s.done}/${s.total}) · Validado: ${s.verifiedPercent}%</p>
+            </div>
+            ${isCurrent
+              ? `<span class="px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-700 text-[11px] font-bold shrink-0">Activa</span>`
+              : `<button type="button" data-resume-uid="${safeUid}" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shrink-0 transition">Cargar</button>`
+            }
+          </div>
+        `;
+      }).join("");
+    };
+
+    function selectExistingProfile(targetUid) {
+      if (!targetUid || !state.users[targetUid]) return;
+      flushProfileSave();
+      state.currentUserId = targetUid;
+      try {
+        localStorage.setItem(LINKED_USER_KEY, targetUid);
+      } catch (e) {
+        console.error("No se pudo guardar sesión vinculada:", e);
+      }
+      syncInputsFromUser();
+      renderAll(true);
+      closeResumeModal();
+      showToast(`Cartilla de ${state.users[targetUid].name || "funcionario"} cargada.`, "success");
+    }
+
+    function escapeCsvCell(value) {
+      let str = String(value ?? "").replace(/\r?\n/g, " ");
+      if (/^[=+\-@]/.test(str)) {
+        str = "'" + str;
+      }
+      if (str.includes(";") || str.includes('"') || str.includes("\n")) {
+        return '"' + str.replace(/"/g, '""') + '"';
+      }
+      return str;
+    }
+
+    window.exportCSV = function() {
+      const headers = ["Nombre", "Estamento", "Curso/Area", "Declaradas", "Validadas_Gestion", "Con_Reparos", "Total_Tareas", "%_Declarado", "%_Validado"];
+      const rows = [headers];
+      getActiveUsers().forEach(u => {
+        const s = calculateStats(u);
+        rows.push([
+          u.name || "Sin nombre",
+          getRoleLabel(u.role),
+          u.course || "",
+          s.done,
+          s.verified,
+          s.rejected,
+          s.total,
+          s.percent + "%",
+          s.verifiedPercent + "%"
+        ]);
+      });
+
+      const csvBody = "\uFEFF" + rows.map(row => row.map(escapeCsvCell).join(";")).join("\r\n");
+      const blob = new Blob([csvBody], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "Consolidado_Validacion_Cierre_2026.csv";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast("Excel (CSV) exportado correctamente.", "success");
+    };
+
+    init();
+  </script>
+</body>
+</html>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cartilla de Cierre de Año Escolar 2026 — Lirmi & Gestión</title>
+  <title>Cartilla de Cierre Escolar — Colegio COALC</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -14,8 +14,11 @@
       body { background: #ffffff !important; }
       .print-shadow-none { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
       .print-signatures { display: grid !important; }
+      .print-header { display: flex !important; }
       body.printing-pdf-summary > header,
       body.printing-pdf-summary > main,
+      body.printing-pdf-summary > footer,
+      body.printing-pdf-summary > .print-header,
       body.printing-pdf-summary > #toast-container { display: none !important; }
       body.printing-pdf-summary #pdf-summary-sheet { display: block !important; }
     }
@@ -23,16 +26,27 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
+  <!-- ENCABEZADO SOLO PARA IMPRESIÓN OFICIAL -->
+  <div class="hidden print-header items-center gap-4 border-b border-slate-300 pb-4 mb-4 max-w-6xl w-full mx-auto px-4 pt-4">
+    <img id="print-school-logo" src="" alt="Insignia Colegio" class="w-14 h-14 object-cover rounded-lg hidden" />
+    <div>
+      <h1 id="print-header-title" class="font-bold text-lg text-slate-900">Colegio COALC — Cartilla de Cierre Escolar 2026</h1>
+      <p class="text-xs text-slate-600">Comprobante Oficial de Finalización · Plataforma Lirmi · Más que enseñanza</p>
+    </div>
+  </div>
+
   <!-- BARRA SUPERIOR -->
   <header class="bg-slate-900 text-white shadow-md no-print sticky top-0 z-30">
     <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div id="header-year-badge" class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center font-bold text-lg shadow-inner">
-          26
+        <!-- CONTENEDOR DEL LOGO DEL COLEGIO O NÚMERO DE AÑO -->
+        <div id="school-logo-box" class="w-11 h-11 rounded-xl bg-indigo-600 flex items-center justify-center font-bold text-lg shadow-inner overflow-hidden shrink-0 border border-slate-700">
+          <span id="school-logo-fallback">26</span>
+          <img id="school-logo-img" src="" alt="Logo Colegio COALC" class="w-full h-full object-cover hidden" />
         </div>
         <div>
-          <h1 id="header-title" class="font-bold text-base sm:text-lg leading-tight">Cartilla de Cierre Escolar · 2026-S2</h1>
-          <p id="header-subtitle" class="text-xs text-slate-300">Colegio COALC · Plataforma Lirmi · Semestral</p>
+          <h1 id="header-title" class="font-bold text-base sm:text-lg leading-tight">Cartilla de Cierre Escolar 2026</h1>
+          <p class="text-xs text-slate-300">Colegio COALC · Plataforma Lirmi · Semestral</p>
         </div>
       </div>
 
@@ -63,22 +77,67 @@
   <!-- CONTENIDO PRINCIPAL -->
   <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
 
-    <!-- ==================== VISTA 1: MI CARTILLA ==================== -->
-    <section id="view-cartilla" class="space-y-6">
-
-      <!-- AVISO RETOMAR CARTILLA (SOLO SI ESTÁ VACÍA Y HAY AVANCES PREVIOS) -->
-      <div id="resume-hint-banner" class="hidden bg-indigo-50 border border-indigo-200 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-indigo-950 no-print">
-        <div class="flex items-center gap-2">
-          <span class="font-bold">¿Ya habías registrado avances antes?</span>
-          <span class="text-indigo-800">Recupera tu cartilla existente para continuar exactamente donde quedaste.</span>
+    <!-- ==================== PANTALLA DE IDENTIFICACIÓN (RUT O CORREO) ==================== -->
+    <section id="view-login" class="max-w-md mx-auto my-8 bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 space-y-5">
+      <div class="text-center space-y-2">
+        <div class="w-14 h-14 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto text-2xl font-bold border border-indigo-100">
+          🪪
         </div>
-        <button type="button" onclick="openResumeModal()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold transition shrink-0">
-          🔄 Retomar mi cartilla
+        <h2 class="text-xl font-extrabold text-slate-900">Identificación del Funcionario/a</h2>
+        <p class="text-xs sm:text-sm text-slate-500">
+          Ingresa tu <strong>RUT</strong> o <strong>correo institucional</strong> para abrir tu cartilla y sincronizar tu avance desde cualquier dispositivo.
+        </p>
+      </div>
+
+      <form onsubmit="handleUserLogin(event)" class="space-y-4">
+        <div>
+          <label for="login-identifier" class="block text-xs font-bold text-slate-600 uppercase mb-1.5">RUT o Correo Institucional</label>
+          <input id="login-identifier" type="text" required placeholder="Ej. 15.432.198-K o nombre@colegiocoalc.cl"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+          <p class="text-[11px] text-slate-400 mt-1">Usa siempre el mismo dato para continuar tu avance en otro equipo.</p>
+        </div>
+
+        <button type="submit" id="btn-login-submit"
+          class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm transition">
+          Ingresar a Mi Cartilla →
+        </button>
+      </form>
+
+      <div class="pt-4 border-t border-slate-100 text-center">
+        <button type="button" onclick="switchView('dashboard')" class="text-xs font-semibold text-slate-500 hover:text-indigo-600">
+          Ver avance del equipo en el Dashboard →
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== VISTA 1: MI CARTILLA ==================== -->
+    <section id="view-cartilla" class="hidden space-y-6">
+
+      <!-- BANNER CELEBRACIÓN AL 100% -->
+      <div id="celebration-banner" class="hidden bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-2xl p-4 sm:p-5 shadow-md flex flex-wrap items-center justify-between gap-3 no-print">
+        <div class="flex items-center gap-3">
+          <span class="text-3xl">🎉</span>
+          <div>
+            <h3 class="font-extrabold text-base">¡Excelente trabajo! Has declarado el 100% de tu cierre regular</h3>
+            <p class="text-xs text-emerald-100">Tu cartilla ya figura en los primeros lugares del equipo lista para validación final.</p>
+          </div>
+        </div>
+        <button type="button" onclick="switchView('dashboard')" class="px-3.5 py-2 rounded-xl bg-white text-emerald-800 font-bold text-xs hover:bg-emerald-50 transition">
+          Ver mi posición en el equipo →
         </button>
       </div>
 
       <!-- FICHA DEL FUNCIONARIO + ANILLOS DE PROGRESO -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 print-shadow-none">
+
+        <!-- Barra de sesión activa -->
+        <div class="mb-4 pb-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs no-print">
+          <span class="text-slate-500">ID Sesión: <strong id="active-user-badge" class="text-slate-800">---</strong></span>
+          <button type="button" onclick="switchUserAccount()" class="text-indigo-600 hover:text-indigo-800 font-semibold underline">
+            Cambiar usuario / Salir
+          </button>
+        </div>
+
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-center">
 
           <!-- Foto oficial + Datos -->
@@ -140,7 +199,8 @@
               <span id="status-badge" class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">En proceso</span>
               <p class="text-xs font-semibold text-slate-700">Declarado: <span id="count-done" class="font-bold">0</span>/<span id="count-total">0</span></p>
               <p class="text-xs font-semibold text-emerald-700">Validado Gestión: <span id="count-verified" class="font-bold">0</span>/<span id="count-total-2">0</span></p>
-              <p class="text-[11px] text-slate-400">Guardado automático</p>
+              <p id="extended-summary-line" class="hidden text-[11px] font-semibold text-sky-700">⏳ Plazo extendido: <span id="count-extended">0/0</span></p>
+              <p id="personal-nudge" class="text-[11px] font-medium text-indigo-600">¡Comienza marcando tus avances!</p>
             </div>
           </div>
 
@@ -158,16 +218,8 @@
             <button type="button" onclick="openHistoryModal()" class="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold transition flex items-center gap-1.5">
               📜 Mi Historial
             </button>
-            <button type="button" onclick="openResumeModal()" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold transition flex items-center gap-1.5">
-              🔄 Retomar mi cartilla
-            </button>
           </div>
-          <div class="flex flex-wrap items-center gap-3">
-            <span class="text-[11px] text-slate-400" title="Para conservar tu cartilla abierta, utiliza siempre el mismo navegador y dispositivo.">
-              Usa siempre este navegador para mantener tu sesión
-            </span>
-            <span id="sync-indicator" class="text-xs text-slate-500 font-medium">● Conectando...</span>
-          </div>
+          <span id="sync-indicator" class="text-xs text-slate-500 font-medium">● Conectando...</span>
         </div>
       </div>
 
@@ -182,7 +234,7 @@
         </div>
         <div class="border-t border-slate-400 pt-2">
           <p class="font-bold">V°B° Equipo de Gestión (UTP / Insp. Gral. / PIE / Capellanía)</p>
-          <p>Recepción y Validación Conforme Cierre 2026</p>
+          <p>Recepción y Validación Conforme · Colegio COALC</p>
         </div>
       </div>
 
@@ -195,8 +247,8 @@
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
         <div class="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h2 class="text-lg sm:text-xl font-bold text-slate-900">Monitoreo y Validación de Cierre Escolar</h2>
-            <p class="text-xs sm:text-sm text-slate-500">Vista consolidada en vivo · Plazo máximo: 22 de diciembre</p>
+            <h2 class="text-lg sm:text-xl font-bold text-slate-900">Monitoreo y Avance del Equipo — Colegio COALC</h2>
+            <p id="dash-period-subtitle" class="text-xs sm:text-sm text-slate-500">Ordenado automáticamente por mayor porcentaje de cumplimiento</p>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
@@ -222,18 +274,49 @@
               <option value="Dirección">Dirección</option>
               <option value="Convivencia Escolar">Convivencia Escolar</option>
             </select>
-            <button type="button" onclick="openRoleTemplateModal()" class="px-2.5 py-1 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white font-semibold transition">
-              ⚙️ Plantillas por Rol
+            <button type="button" onclick="triggerSchoolLogoUpload()" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold transition flex items-center gap-1">
+              🏫 Logo Colegio
             </button>
-            <button type="button" onclick="openPeriodsModal()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white font-semibold transition">
+            <button type="button" onclick="openTemplateEditor()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white font-semibold transition flex items-center gap-1">
+              📋 Editar Plantillas
+            </button>
+            <button type="button" onclick="openPeriodsModal()" class="px-2.5 py-1 rounded-lg bg-indigo-800 hover:bg-indigo-900 text-white font-semibold transition flex items-center gap-1">
               📅 Semestres / Años
             </button>
           </div>
           <button type="button" onclick="logoutAdmin()" class="underline font-semibold hover:text-indigo-700">Salir de Modo Gestión</button>
         </div>
 
+        <!-- TERMÓMETRO META COLECTIVA INSTITUCIONAL -->
+        <div class="mt-5 p-4 rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white shadow-inner">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div class="flex items-center gap-2">
+              <span class="text-lg">🎯</span>
+              <div>
+                <h3 id="collective-goal-title" class="text-xs sm:text-sm font-bold uppercase tracking-wide text-indigo-200">Meta Colectiva Cierre Escolar</h3>
+                <p id="collective-goal-msg" class="text-xs text-slate-300">¡Sigamos avanzando juntos hacia el 100% institucional!</p>
+              </div>
+            </div>
+            <span id="collective-goal-pct" class="text-xl sm:text-2xl font-extrabold text-amber-300">0%</span>
+          </div>
+          <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+            <div id="collective-goal-bar" class="h-full rounded-full bg-gradient-to-r from-indigo-400 via-emerald-400 to-amber-300 transition-all duration-700" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- CUADRO DE HONOR (TOP 3 MÁS AVANZADOS) -->
+        <div id="podium-section" class="hidden mt-4 p-4 rounded-xl bg-amber-50/70 border border-amber-200/80">
+          <div class="flex items-center justify-between mb-2.5">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-900 flex items-center gap-1.5">
+              🏆 Cuadro de Honor · Liderando el Cierre
+            </h3>
+            <span class="text-[11px] text-amber-700 font-medium">Actualizado en vivo</span>
+          </div>
+          <div id="podium-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
+        </div>
+
         <!-- MÉTRICAS GLOBALES -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4">
           <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
             <p class="text-xs font-semibold text-slate-500">Avance Declarado</p>
             <p id="dash-avg" class="text-2xl font-extrabold text-indigo-600 mt-1">0%</p>
@@ -243,7 +326,7 @@
             <p id="dash-verified-avg" class="text-2xl font-extrabold text-emerald-700 mt-1">0%</p>
           </div>
           <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
-            <p class="text-xs font-semibold text-slate-500">100% Validados</p>
+            <p class="text-xs font-semibold text-slate-500">100% Completados</p>
             <p id="dash-completed-users" class="text-2xl font-extrabold text-slate-800 mt-1">0 / 0</p>
           </div>
           <div class="p-4 rounded-xl bg-rose-50 border border-rose-200">
@@ -262,10 +345,9 @@
               <button type="button" onclick="setDashFilter('pie')" class="dash-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200" data-filter="pie">Educ. Diferencial PIE</button>
               <button type="button" onclick="setDashFilter('asistente')" class="dash-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200" data-filter="asistente">Asist. Educación</button>
             </div>
-            <input id="dash-search" type="search" placeholder="Buscar funcionario o curso..." oninput="setDashSearch(this.value)"
+            <input id="dash-search" type="search" placeholder="Buscar funcionario, RUT o curso..." oninput="setDashSearch(this.value)"
               class="w-full sm:w-64 px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
           </div>
-
           <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
             <span class="text-slate-400 font-semibold mr-1">Estado:</span>
             <button type="button" onclick="setDashStatusFilter('all')" class="dash-status-btn px-2.5 py-1 rounded-full font-semibold bg-indigo-600 text-white" data-status="all">Todos</button>
@@ -277,15 +359,27 @@
         </div>
       </div>
 
-      <!-- TARJETAS DE FUNCIONARIOS -->
+      <!-- TARJETAS DE FUNCIONARIOS ORDENADAS -->
       <div id="dash-cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
 
     </section>
 
   </main>
 
-  <!-- MODAL AUDITORÍA Y VALIDACIÓN DE TAREAS DEL FUNCIONARIO -->
-  <div id="audit-modal" role="dialog" aria-modal="true" aria-labelledby="modal-user-name" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center p-4 z-50">
+  <!-- PIE DE PÁGINA CON VERSÍCULO INSTITUCIONAL -->
+  <footer class="max-w-6xl w-full mx-auto px-4 pb-8 pt-2">
+    <div class="bg-white border border-slate-200 rounded-2xl p-5 text-center shadow-xs print-shadow-none">
+      <p class="text-sm sm:text-base italic font-medium text-slate-700">
+        “Él fortalece al cansado y acrecienta las fuerzas del débil.”
+      </p>
+      <p class="text-xs font-bold text-indigo-700 uppercase tracking-wider mt-1.5">
+        Isaías 40:29 · Colegio COALC — Más que enseñanza
+      </p>
+    </div>
+  </footer>
+
+  <!-- MODAL 1: AUDITORÍA Y VALIDACIÓN DE TAREAS DEL FUNCIONARIO -->
+  <div id="audit-modal" role="dialog" aria-modal="true" aria-labelledby="modal-user-name" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center p-4 z-50 no-print">
     <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[88vh] flex flex-col shadow-xl overflow-hidden">
       <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
         <div>
@@ -309,87 +403,90 @@
     </div>
   </div>
 
-  <!-- MODAL ACCESO MODO GESTIÓN -->
-  <div id="admin-modal" role="dialog" aria-modal="true" aria-labelledby="admin-modal-title" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center p-4 z-50 no-print">
-    <form id="admin-login-form" onsubmit="submitAdminLogin(event)" class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 id="admin-modal-title" class="font-bold text-slate-900 text-base">Acceso Equipo de Gestión</h3>
-        <button type="button" onclick="closeAdminModal()" aria-label="Cerrar" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500 font-bold">✕</button>
-      </div>
-      <p class="text-xs text-slate-500">Ingresa la clave de Equipo de Gestión (UTP / Insp. General / PIE / Capellanía).</p>
-      <div>
-        <label for="admin-password-input" class="sr-only">Clave de acceso</label>
-        <input id="admin-password-input" type="password" autocomplete="current-password" placeholder="Clave de gestión"
-          class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
-        <p id="admin-password-error" class="hidden text-xs text-rose-600 font-semibold mt-1.5">Clave incorrecta. Intenta nuevamente.</p>
-      </div>
-      <div class="flex justify-end gap-2">
-        <button type="button" onclick="closeAdminModal()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50">Cancelar</button>
-        <button type="submit" class="px-4 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">Ingresar</button>
-      </div>
-    </form>
-  </div>
-
-  <!-- MODAL EDITAR PLANTILLAS POR ROL (SOLO ADMIN) -->
-  <div id="role-template-modal" role="dialog" aria-modal="true" aria-labelledby="role-template-title" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center p-4 z-50 no-print">
-    <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-xl overflow-hidden">
-      <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+  <!-- MODAL 2: EDITOR VISUAL DE PLANTILLAS POR PERFIL (SOLO GESTIÓN) -->
+  <div id="template-modal" role="dialog" aria-modal="true" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center p-4 z-50 no-print">
+    <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-200 flex items-center justify-between bg-slate-900 text-white">
         <div>
-          <h3 id="role-template-title" class="font-bold text-slate-900 text-base">Editor de Plantillas por Estamento / Rol</h3>
-          <p class="text-xs text-slate-500">Los cambios actualizan la plantilla base sin borrar avances ni validaciones previas.</p>
+          <h3 class="font-bold text-base sm:text-lg">📋 Editor de Plantillas Maestras por Estamento</h3>
+          <p class="text-xs text-slate-300">Se guarda en Firestore (config_institucional/plantillas) y actualiza todas las cartillas en vivo.</p>
         </div>
-        <button type="button" onclick="closeRoleTemplateModal()" aria-label="Cerrar editor de plantillas" class="p-1.5 rounded-lg hover:bg-slate-200 text-slate-600 font-bold">✕</button>
+        <button type="button" onclick="closeTemplateEditor()" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-white font-bold">✕</button>
       </div>
 
-      <div class="px-4 py-2.5 bg-indigo-50 border-b border-indigo-100 flex flex-wrap items-center justify-between gap-2">
-        <div class="flex flex-wrap gap-1.5">
-          <button type="button" onclick="selectTemplateRole('jefe')" class="tpl-role-btn px-3 py-1 rounded-full text-xs font-semibold bg-indigo-600 text-white" data-tpl-role="jefe">Prof. Jefe</button>
-          <button type="button" onclick="selectTemplateRole('asignatura')" class="tpl-role-btn px-3 py-1 rounded-full text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-100" data-tpl-role="asignatura">Doc. Asignatura</button>
-          <button type="button" onclick="selectTemplateRole('pie')" class="tpl-role-btn px-3 py-1 rounded-full text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-100" data-tpl-role="pie">Educ. Diferencial PIE</button>
-          <button type="button" onclick="selectTemplateRole('asistente')" class="tpl-role-btn px-3 py-1 rounded-full text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-100" data-tpl-role="asistente">Asist. Educación</button>
-        </div>
-        <span id="tpl-dirty-badge" class="hidden px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[11px] font-bold">Cambios sin guardar</span>
-      </div>
-
-      <div id="role-template-body" class="p-4 overflow-y-auto space-y-3 text-sm flex-1"></div>
-
-      <div class="p-4 border-t border-slate-200 bg-slate-50 space-y-3">
-        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
-          <input id="tpl-new-cat" list="tpl-categories-datalist" type="text" placeholder="Dimensión / Categoría..."
-            class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs outline-none focus:border-indigo-500" />
-          <datalist id="tpl-categories-datalist"></datalist>
-          <input id="tpl-new-text" type="text" placeholder="Texto de la nueva tarea para este rol..."
-            class="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs outline-none focus:border-indigo-500" />
-          <select id="tpl-new-asist-area" class="hidden px-2.5 py-1.5 rounded-lg border border-indigo-300 bg-indigo-50/40 text-xs font-medium outline-none">
-            <option value="all">Área: Todas</option>
-            <option value="inspector">Inspectoría y Patio</option>
-            <option value="cra">Biblioteca CRA</option>
-            <option value="convivencia">Convivencia / Psicosocial</option>
-            <option value="aula">Asist. Aula / Párvulos</option>
-            <option value="administracion">Administración / TI</option>
-          </select>
-        </div>
+      <div class="p-4 bg-slate-50 border-b border-slate-200 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="addRoleTemplateTask()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">
-              + Agregar tarea a este rol
-            </button>
-            <button type="button" onclick="resetDefaultTemplate()" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold transition">
-              Restaurar predeterminada
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="setTemplateFilter('all')" class="tpl-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white" data-tplfilter="all">Todas</button>
+            <button type="button" onclick="setTemplateFilter('jefe')" class="tpl-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700" data-tplfilter="jefe">Prof. Jefe</button>
+            <button type="button" onclick="setTemplateFilter('asignatura')" class="tpl-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700" data-tplfilter="asignatura">Doc. Asignatura</button>
+            <button type="button" onclick="setTemplateFilter('pie')" class="tpl-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700" data-tplfilter="pie">PIE</button>
+            <button type="button" onclick="setTemplateFilter('asistente')" class="tpl-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700" data-tplfilter="asistente">Asistente</button>
+          </div>
+          <button type="button" onclick="resetDefaultTemplates()" class="text-[11px] font-semibold text-rose-600 hover:underline">
+            Restaurar plantilla original
+          </button>
+        </div>
+
+        <div class="p-3 bg-white rounded-xl border border-indigo-200 space-y-2.5">
+          <p class="text-xs font-bold text-indigo-900">+ Agregar nueva tarea base a la plantilla</p>
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+            <input type="text" id="new-tpl-cat" list="cat-suggestions" placeholder="Dimensión / Categoría..."
+              class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs outline-none focus:border-indigo-500" />
+            <datalist id="cat-suggestions">
+              <option value="1. Libro Digital Lirmi y Evaluación (Decreto 67)">
+              <option value="2. Gestión de Jefatura de Curso y SIGE">
+              <option value="3. Programa de Integración Escolar (PIE)">
+              <option value="4. Inspectoría, CRA y Soporte Operativo">
+              <option value="5. Cierre Administrativo y Pastoral Institucional">
+            </datalist>
+            <input type="text" id="new-tpl-text" placeholder="Descripción de la tarea..."
+              class="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs outline-none focus:border-indigo-500" />
+            <select id="new-tpl-asist-area" class="px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50/40 text-xs outline-none">
+              <option value="all">Área Asist.: Todas</option>
+              <option value="inspector">Inspectoría y Patio</option>
+              <option value="cra">Biblioteca CRA</option>
+              <option value="convivencia">Convivencia / Psicosocial</option>
+              <option value="aula">Asist. Aula / Párvulos</option>
+              <option value="administracion">Administración / TI</option>
+            </select>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div class="flex flex-wrap items-center gap-3 text-xs text-slate-700">
+              <span class="font-semibold text-slate-500">Aplica a:</span>
+              <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" id="new-role-jefe" checked class="rounded text-indigo-600"> Prof. Jefe</label>
+              <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" id="new-role-asignatura" checked class="rounded text-indigo-600"> Doc. Asignatura</label>
+              <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" id="new-role-pie" class="rounded text-indigo-600"> PIE</label>
+              <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" id="new-role-asistente" class="rounded text-indigo-600"> Asistente</label>
+              <span class="text-slate-300">|</span>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer px-2 py-0.5 rounded bg-sky-50 border border-sky-200 text-sky-900 font-semibold">
+                <input type="checkbox" id="new-tpl-extended" class="rounded text-sky-600"> ⏳ Plazo extendido
+              </label>
+            </div>
+            <button type="button" onclick="addMasterTaskItem()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
+              + Añadir a Lista
             </button>
           </div>
-          <div class="flex items-center gap-2">
-            <button type="button" onclick="closeRoleTemplateModal()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-100">Cerrar</button>
-            <button type="button" onclick="saveRoleTemplateToCloud()" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
-              Guardar plantilla
-            </button>
-          </div>
+        </div>
+      </div>
+
+      <div id="template-list-body" class="p-4 overflow-y-auto space-y-2.5 flex-1 bg-slate-50/50"></div>
+
+      <div class="p-4 border-t border-slate-200 bg-white flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs text-slate-500">Las tareas con <strong>⏳ Plazo extendido</strong> no penalizan el 100% ni el podio.</span>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeTemplateEditor()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-100">
+            Cancelar
+          </button>
+          <button type="button" onclick="saveTemplatesToCloud()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
+            💾 Guardar y Publicar Plantilla
+          </button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- MODAL PERSONALIZAR PLANTILLA POR FUNCIONARIO (SOLO ADMIN) -->
+  <!-- MODAL 3: PERSONALIZAR PLANTILLA POR FUNCIONARIO (SOLO GESTIÓN) -->
   <div id="user-template-modal" role="dialog" aria-modal="true" aria-labelledby="user-tpl-name" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center p-4 z-50 no-print">
     <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-xl overflow-hidden">
       <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
@@ -401,7 +498,7 @@
       </div>
 
       <div class="px-4 py-2 bg-indigo-50 border-b border-indigo-100 text-xs text-indigo-800">
-        Edita textos, oculta tareas que no apliquen o agrega tareas específicas solo para este funcionario. Sus avances existentes se conservan intactos.
+        Edita textos, oculta tareas que no apliquen o agrega tareas exclusivas solo para este funcionario. Sus avances existentes se conservan intactos.
       </div>
 
       <div id="user-template-body" class="p-4 overflow-y-auto space-y-3 text-sm flex-1"></div>
@@ -409,7 +506,7 @@
       <div class="p-4 border-t border-slate-200 bg-slate-50 space-y-2.5">
         <p class="text-xs font-bold text-slate-700">Agregar tarea exclusiva para este funcionario</p>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <input id="user-tpl-new-cat" list="tpl-categories-datalist" type="text" placeholder="Dimensión / Categoría..."
+          <input id="user-tpl-new-cat" list="cat-suggestions" type="text" placeholder="Dimensión / Categoría..."
             class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs outline-none focus:border-indigo-500" />
           <input id="user-tpl-new-text" type="text" placeholder="Descripción de la tarea específica..."
             class="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs outline-none focus:border-indigo-500" />
@@ -426,28 +523,7 @@
     </div>
   </div>
 
-  <!-- MODAL RETOMAR CARTILLA EXISTENTE -->
-  <div id="resume-modal" role="dialog" aria-modal="true" aria-labelledby="resume-modal-title" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center p-4 z-50 no-print">
-    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-xl overflow-hidden">
-      <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-        <div>
-          <h3 id="resume-modal-title" class="font-bold text-slate-900 text-base">Retomar mi Cartilla Existente</h3>
-          <p class="text-xs text-slate-500">Busca tu nombre para cargar tu avance guardado sin duplicar registros.</p>
-        </div>
-        <button type="button" onclick="closeResumeModal()" aria-label="Cerrar" class="p-1.5 rounded-lg hover:bg-slate-200 text-slate-600 font-bold">✕</button>
-      </div>
-      <div class="p-3 border-b border-slate-200 bg-white">
-        <input id="resume-search-input" type="search" placeholder="Escribe tu nombre o curso..." oninput="renderResumeList()"
-          class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
-      </div>
-      <div id="resume-list-body" class="p-3 overflow-y-auto space-y-2 flex-1 text-sm"></div>
-      <div class="p-3 border-t border-slate-200 bg-slate-50 flex justify-end">
-        <button type="button" onclick="closeResumeModal()" class="px-4 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">Cerrar</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL HISTORIAL DE CUMPLIMIENTO DEL FUNCIONARIO -->
+  <!-- MODAL 4: HISTORIAL DE CUMPLIMIENTO DEL FUNCIONARIO -->
   <div id="history-modal" role="dialog" aria-modal="true" aria-labelledby="history-modal-title" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center p-4 z-50 no-print">
     <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[88vh] flex flex-col shadow-xl overflow-hidden">
       <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
@@ -465,7 +541,7 @@
     </div>
   </div>
 
-  <!-- MODAL GESTIÓN DE SEMESTRES / AÑOS (SOLO ADMIN) -->
+  <!-- MODAL 5: GESTIÓN DE SEMESTRES / AÑOS (SOLO GESTIÓN) -->
   <div id="periods-modal" role="dialog" aria-modal="true" aria-labelledby="periods-modal-title" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center p-4 z-50 no-print">
     <div class="bg-white rounded-2xl max-w-lg w-full max-h-[88vh] flex flex-col shadow-xl overflow-hidden">
       <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
@@ -473,7 +549,7 @@
           <h3 id="periods-modal-title" class="font-bold text-slate-900 text-base">Gestión de Semestres y Años Escolares</h3>
           <p class="text-xs text-slate-500">Crea nuevos semestres y define el periodo activo. Los semestres anteriores se conservan en el historial.</p>
         </div>
-        <button type="button" onclick="closePeriodsModal()" aria-label="Cerrar gestión de semestres" class="p-1.5 rounded-lg hover:bg-slate-200 text-slate-600 font-bold">✕</button>
+        <button type="button" onclick="closePeriodsModal()" aria-label="Cerrar" class="p-1.5 rounded-lg hover:bg-slate-200 text-slate-600 font-bold">✕</button>
       </div>
       <div id="periods-list-body" class="p-4 overflow-y-auto space-y-2.5 text-sm flex-1"></div>
       <div class="p-4 border-t border-slate-200 bg-slate-50 space-y-2.5">
@@ -498,22 +574,44 @@
     </div>
   </div>
 
+  <!-- MODAL 6: ACCESO MODO GESTIÓN -->
+  <div id="admin-modal" role="dialog" aria-modal="true" aria-labelledby="admin-modal-title" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center p-4 z-50 no-print">
+    <form id="admin-login-form" onsubmit="submitAdminLogin(event)" class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="admin-modal-title" class="font-bold text-slate-900 text-base">Acceso Equipo de Gestión</h3>
+        <button type="button" onclick="closeAdminModal()" aria-label="Cerrar" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500 font-bold">✕</button>
+      </div>
+      <p class="text-xs text-slate-500">Ingresa la clave de Equipo de Gestión (UTP / Insp. General / PIE / Capellanía).</p>
+      <div>
+        <label for="admin-password-input" class="sr-only">Clave de acceso</label>
+        <input id="admin-password-input" type="password" autocomplete="current-password" placeholder="Clave de gestión"
+          class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+        <p id="admin-password-error" class="hidden text-xs text-rose-600 font-semibold mt-1.5">Clave incorrecta. Intenta nuevamente.</p>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeAdminModal()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50">Cancelar</button>
+        <button type="submit" class="px-4 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">Ingresar</button>
+      </div>
+    </form>
+  </div>
+
   <!-- HOJA DE RESUMEN EJECUTIVO PDF (SOLO IMPRESIÓN) -->
   <section id="pdf-summary-sheet" class="hidden max-w-4xl mx-auto p-6 bg-white text-slate-900"></section>
 
   <!-- TOAST DE NOTIFICACIONES -->
   <div id="toast-container" aria-live="polite" class="fixed bottom-4 right-4 z-50 space-y-2 no-print pointer-events-none"></div>
 
-  <!-- INPUT OCULTO PARA SUBIDA DE FOTOS (SOLO ADMIN) -->
+  <!-- INPUTS OCULTOS PARA SUBIDA DE FOTOS Y LOGO (SOLO ADMIN) -->
   <input type="file" id="admin-photo-input" accept="image/*" class="hidden" onchange="processAdminPhoto(event)" />
+  <input type="file" id="school-logo-input" accept="image/*" class="hidden" onchange="processSchoolLogo(event)" />
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc, deleteField, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, deleteDoc, deleteField, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
     // =========================================================================
-    // 1. PEGA AQUÍ TUS CREDENCIALES DE FIREBASE (PASO 2)
+    // 1. CREDENCIALES DE FIREBASE (INTACTAS)
     // =========================================================================
     const firebaseConfig = {
 
@@ -531,20 +629,15 @@
 
 };
 
-
-    const ADMIN_PASSWORD = "UTP2026"; // Clave del equipo de gestión
+    const ADMIN_PASSWORD = "UTP2026";
+    const COLLECTION_NAME = "cierre_escolar_2026";
+    const CONFIG_COLLECTION = "config_institucional";
     const DEFAULT_PERIOD_ID = "2026-S2";
     const DEFAULT_PERIODS = [
       { id: "2026-S2", label: "2026 · 2° Semestre", deadline: "2026-12-22T23:59:59-03:00" },
       { id: "2027-S1", label: "2027 · 1° Semestre", deadline: "2027-07-09T23:59:59-04:00" },
       { id: "2027-S2", label: "2027 · 2° Semestre", deadline: "2027-12-22T23:59:59-03:00" }
     ];
-    const COLLECTION_NAME = "cierre_escolar_2026";
-    const CONFIG_COLLECTION = "config_institucional";
-    const TEMPLATE_DOC_ID = "plantillas_2026";
-    const LOCAL_FALLBACK_KEY = "cartilla_cierre_2026_cloud_fallback";
-    const LOCAL_TEMPLATE_KEY = "cartilla_cierre_2026_template_fallback";
-    const LINKED_USER_KEY = "cartilla_cierre_2026_linked_uid";
 
     const ASSISTANT_AREAS = {
       general: "Todas las áreas (General)",
@@ -555,33 +648,33 @@
       administracion: "Administración / Soporte TI"
     };
 
-    const MASTER_TASKS = [
-      { id: "lirmi_notas", cat: "1. Libro Digital Lirmi y Evaluación (Decreto 67)", text: "Ingreso del 100% de calificaciones semestrales y anuales en Lirmi.", roles: ["jefe", "asignatura"] },
-      { id: "lirmi_firmas", cat: "1. Libro Digital Lirmi y Evaluación (Decreto 67)", text: "Leccionario y firmas digitales de clases al día en Lirmi.", roles: ["jefe", "asignatura"] },
-      { id: "lirmi_asistencia", cat: "1. Libro Digital Lirmi y Evaluación (Decreto 67)", text: "Verificación y cierre de asistencia por bloque en Lirmi.", roles: ["jefe", "asignatura"] },
-      { id: "dec67_pendientes", cat: "1. Libro Digital Lirmi y Evaluación (Decreto 67)", text: "Cierre de situaciones evaluativas pendientes y aplicación de evaluación diferenciada.", roles: ["jefe", "asignatura"] },
+    const DEFAULT_MASTER_TASKS = [
+      { id: "lirmi_notas", cat: "1. Libro Digital Lirmi y Evaluación (Decreto 67)", text: "Ingreso del 100% de calificaciones semestrales y anuales en Lirmi.", roles: ["jefe", "asignatura"], extended: false },
+      { id: "lirmi_firmas", cat: "1. Libro Digital Lirmi y Evaluación (Decreto 67)", text: "Leccionario y firmas digitales de clases al día en Lirmi.", roles: ["jefe", "asignatura"], extended: false },
+      { id: "lirmi_asistencia", cat: "1. Libro Digital Lirmi y Evaluación (Decreto 67)", text: "Verificación y cierre de asistencia por bloque en Lirmi.", roles: ["jefe", "asignatura"], extended: false },
+      { id: "dec67_pendientes", cat: "1. Libro Digital Lirmi y Evaluación (Decreto 67)", text: "Cierre de situaciones evaluativas pendientes y aplicación de evaluación diferenciada.", roles: ["jefe", "asignatura"], extended: false },
 
-      { id: "jefe_personalidad", cat: "2. Gestión de Jefatura de Curso y SIGE", text: "Redacción y cierre de Informes de Personalidad / Desarrollo Personal en Lirmi.", roles: ["jefe"] },
-      { id: "jefe_promocion", cat: "2. Gestión de Jefatura de Curso y SIGE", text: "Revisión de situación final de promoción/repitencia y promedio general en Lirmi.", roles: ["jefe"] },
-      { id: "jefe_observaciones", cat: "2. Gestión de Jefatura de Curso y SIGE", text: "Cierre de hoja de vida del estudiante y registro de entrevistas de apoderados.", roles: ["jefe"] },
-      { id: "jefe_inventario_sala", cat: "2. Gestión de Jefatura de Curso y SIGE", text: "Entrega de sala de clases inventariada, limpia y sin material pendiente.", roles: ["jefe"] },
+      { id: "jefe_personalidad", cat: "2. Gestión de Jefatura de Curso y SIGE", text: "Redacción y cierre de Informes de Personalidad / Desarrollo Personal en Lirmi.", roles: ["jefe"], extended: false },
+      { id: "jefe_promocion", cat: "2. Gestión de Jefatura de Curso y SIGE", text: "Revisión de situación final de promoción/repitencia y promedio general en Lirmi.", roles: ["jefe"], extended: false },
+      { id: "jefe_observaciones", cat: "2. Gestión de Jefatura de Curso y SIGE", text: "Cierre de hoja de vida del estudiante y registro de entrevistas de apoderados.", roles: ["jefe"], extended: false },
+      { id: "jefe_inventario_sala", cat: "2. Gestión de Jefatura de Curso y SIGE", text: "Entrega de sala de clases inventariada, limpia y sin material pendiente.", roles: ["jefe"], extended: false },
 
-      { id: "pie_paci", cat: "3. Programa de Integración Escolar (PIE)", text: "Evaluación final y cierre de PACI / PAI de estudiantes NEE en Lirmi.", roles: ["pie"] },
-      { id: "pie_estados_avance", cat: "3. Programa de Integración Escolar (PIE)", text: "Emisión y entrega de Informes de Estado de Avance anual a familias y UTP.", roles: ["pie"] },
-      { id: "pie_plataforma", cat: "3. Programa de Integración Escolar (PIE)", text: "Actualización de documentación y formularios en Plataforma PIE Mineduc.", roles: ["pie"] },
-      { id: "pie_codocencia", cat: "3. Programa de Integración Escolar (PIE)", text: "Cierre de bitácoras de trabajo colaborativo y co-docencia con docentes de aula.", roles: ["pie", "jefe", "asignatura"] },
+      { id: "pie_paci", cat: "3. Programa de Integración Escolar (PIE)", text: "Evaluación final y cierre de PACI / PAI de estudiantes NEE en Lirmi.", roles: ["pie"], extended: false },
+      { id: "pie_estados_avance", cat: "3. Programa de Integración Escolar (PIE)", text: "Emisión y entrega de Informes de Estado de Avance anual a familias y UTP.", roles: ["pie"], extended: false },
+      { id: "pie_plataforma", cat: "3. Programa de Integración Escolar (PIE)", text: "Actualización de documentación y formularios en Plataforma PIE Mineduc.", roles: ["pie"], extended: false },
+      { id: "pie_codocencia", cat: "3. Programa de Integración Escolar (PIE)", text: "Cierre de bitácoras de trabajo colaborativo y co-docencia con docentes de aula.", roles: ["pie", "jefe", "asignatura"], extended: false },
 
-      { id: "asist_asistencia_sige", cat: "4. Inspectoría, CRA y Soporte Operativo", text: "Cuadratura final de inasistencias, atrasos y justificativos en Lirmi / SIGE.", roles: ["asistente"], assistantArea: "inspector" },
-      { id: "asist_cra", cat: "4. Inspectoría, CRA y Soporte Operativo", text: "Inventario de textos escolares, recursos CRA y equipamiento tecnológico.", roles: ["asistente"], assistantArea: "cra" },
-      { id: "asist_convivencia", cat: "4. Inspectoría, CRA y Soporte Operativo", text: "Cierre de bitácoras de convivencia escolar, derivaciones y protocolos.", roles: ["asistente"], assistantArea: "convivencia" },
-      { id: "asist_aula_material", cat: "4. Inspectoría, CRA y Soporte Operativo", text: "Orden, inventario y cierre de material didáctico y cuadernos de aula.", roles: ["asistente"], assistantArea: "aula", areaOnly: true },
-      { id: "asist_aula_apoyo", cat: "4. Inspectoría, CRA y Soporte Operativo", text: "Entrega de registro de apoyo a estudiantes y cierre con docente de aula.", roles: ["asistente"], assistantArea: "aula", areaOnly: true },
-      { id: "asist_admin_ti", cat: "4. Inspectoría, CRA y Soporte Operativo", text: "Respaldo de archivos institucionales, inventario de equipos y cuentas TIC.", roles: ["asistente"], assistantArea: "administracion", areaOnly: true },
-      { id: "asist_admin_archivo", cat: "4. Inspectoría, CRA y Soporte Operativo", text: "Orden y archivo de documentación administrativa y certificados de cierre.", roles: ["asistente"], assistantArea: "administracion", areaOnly: true },
+      { id: "asist_asistencia_sige", cat: "4. Inspectoría, CRA y Soporte Operativo", text: "Cuadratura final de inasistencias, atrasos y justificativos en Lirmi / SIGE.", roles: ["asistente"], extended: false, assistantArea: "inspector" },
+      { id: "asist_cra", cat: "4. Inspectoría, CRA y Soporte Operativo", text: "Inventario de textos escolares, recursos CRA y equipamiento tecnológico.", roles: ["asistente"], extended: false, assistantArea: "cra" },
+      { id: "asist_convivencia", cat: "4. Inspectoría, CRA y Soporte Operativo", text: "Cierre de bitácoras de convivencia escolar, derivaciones y protocolos.", roles: ["asistente"], extended: false, assistantArea: "convivencia" },
+      { id: "asist_aula_material", cat: "4. Inspectoría, CRA y Soporte Operativo", text: "Orden, inventario y cierre de material didáctico y cuadernos de aula.", roles: ["asistente"], extended: false, assistantArea: "aula", areaOnly: true },
+      { id: "asist_aula_apoyo", cat: "4. Inspectoría, CRA y Soporte Operativo", text: "Entrega de registro de apoyo a estudiantes y cierre con docente de aula.", roles: ["asistente"], extended: false, assistantArea: "aula", areaOnly: true },
+      { id: "asist_admin_ti", cat: "4. Inspectoría, CRA y Soporte Operativo", text: "Respaldo de archivos institucionales, inventario de equipos y cuentas TIC.", roles: ["asistente"], extended: false, assistantArea: "administracion", areaOnly: true },
+      { id: "asist_admin_archivo", cat: "4. Inspectoría, CRA y Soporte Operativo", text: "Orden y archivo de documentación administrativa y certificados de cierre.", roles: ["asistente"], extended: false, assistantArea: "administracion", areaOnly: true },
 
-      { id: "admin_llaves", cat: "5. Cierre Administrativo y Pastoral Institucional", text: "Devolución de llaves, controles, tablets o material institucional a Administración / Inspectoría.", roles: ["jefe", "asignatura", "pie", "asistente"] },
-      { id: "admin_utp_plan", cat: "5. Cierre Administrativo y Pastoral Institucional", text: "Entrega de cobertura curricular anual y sugerencias para planificación 2027.", roles: ["jefe", "asignatura", "pie"] },
-      { id: "admin_pastoral", cat: "5. Cierre Administrativo y Pastoral Institucional", text: "Cierre de actividades de formación valórica, acompañamiento y cierre pastoral de curso/área.", roles: ["jefe", "asignatura", "pie", "asistente"] }
+      { id: "admin_llaves", cat: "5. Cierre Administrativo y Pastoral Institucional", text: "Devolución de llaves, controles, tablets o material institucional a Administración / Inspectoría.", roles: ["jefe", "asignatura", "pie", "asistente"], extended: false },
+      { id: "admin_utp_plan", cat: "5. Cierre Administrativo y Pastoral Institucional", text: "Entrega de cobertura curricular anual y sugerencias para planificación 2027.", roles: ["jefe", "asignatura", "pie"], extended: false },
+      { id: "admin_pastoral", cat: "5. Cierre Administrativo y Pastoral Institucional", text: "Cierre de actividades de formación valórica, acompañamiento y cierre pastoral de curso/área.", roles: ["jefe", "asignatura", "pie", "asistente"], extended: false }
     ];
 
     const ROLE_LABELS = {
@@ -593,37 +686,35 @@
 
     const state = {
       currentUserId: null,
+      rawIdentifier: "",
       isAdmin: false,
       validatorRole: "Jefatura UTP",
       adminTargetUserId: null,
       modalUserId: null,
       userTemplateTargetId: null,
-      selectedTemplateRole: "jefe",
+      dashFilter: "all",
+      dashStatusFilter: "all",
+      dashSearch: "",
       periods: DEFAULT_PERIODS.map(p => ({ ...p })),
       activePeriod: DEFAULT_PERIOD_ID,
       selectedPeriod: DEFAULT_PERIOD_ID,
       userPickedPeriod: false,
-      masterTasks: MASTER_TASKS.map(t => ({ ...t, roles: [...t.roles] })),
-      templateDraft: [],
-      templateDirty: false,
-      dashFilter: "all",
-      dashStatusFilter: "all",
-      dashSearch: "",
       users: {},
+      masterTasks: JSON.parse(JSON.stringify(DEFAULT_MASTER_TASKS)),
+      draftTasks: [],
+      templateFilter: "all",
+      schoolLogo: "",
       cloudEnabled: false,
       lastRenderedMeSignature: "",
       lastRenderedModalSignature: ""
     };
 
     let db = null;
-    let unsubscribeUsers = null;
-    let unsubscribeTemplate = null;
-    let initUserPromise = null;
     let profileSaveTimer = null;
     let pendingProfileDirty = false;
 
     // =========================================================================
-    // UTILIDADES SEGURAS Y DRY
+    // UTILIDADES SEGURAS
     // =========================================================================
     function escapeHtml(value) {
       return String(value ?? "")
@@ -632,6 +723,14 @@
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#39;");
+    }
+
+    function normalizeUserId(raw) {
+      const clean = raw.trim().toLowerCase();
+      if (clean.includes("@")) {
+        return clean.replace(/[^a-z0-9]/g, "_");
+      }
+      return clean.replace(/[\.\-\s]/g, "");
     }
 
     function getRoleLabel(role) {
@@ -648,6 +747,12 @@
         return `${base} · ${getAssistantAreaLabel(user.assistantArea)}`;
       }
       return base;
+    }
+
+    function getInitials(name, fallback = "DC") {
+      const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+      if (parts.length === 0) return fallback;
+      return parts.map(p => p[0]).join("").substring(0, 2).toUpperCase() || fallback;
     }
 
     function getPeriodObj(periodId = state.selectedPeriod) {
@@ -706,38 +811,6 @@
       });
     }
 
-    function getInitials(name, fallback = "DC") {
-      const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
-      if (parts.length === 0) return fallback;
-      return parts.map(p => p[0]).join("").substring(0, 2).toUpperCase() || fallback;
-    }
-
-    function createDefaultUser(userId) {
-      return {
-        id: userId,
-        name: "",
-        role: "jefe",
-        course: "",
-        photo: "",
-        completed: {},
-        notes: {},
-        validations: {},
-        customTasks: [],
-        updatedAt: new Date().toISOString()
-      };
-    }
-
-    function getActiveUsers() {
-      return Object.values(state.users).filter(
-        u => u && (
-          u.name ||
-          Object.keys(u.completed || {}).length > 0 ||
-          Object.keys(getUserPeriodData(u, state.selectedPeriod).completed || {}).length > 0 ||
-          u.id === state.currentUserId
-        )
-      );
-    }
-
     function setSyncIndicator(text, tone = "neutral") {
       const ind = document.getElementById("sync-indicator");
       if (!ind) return;
@@ -769,19 +842,6 @@
       }, 3000);
     }
 
-    function renderValidationBadge(val) {
-      if (!val) return "";
-      const by = escapeHtml(val.by || "Gestión");
-      const comment = val.comment ? `: ${escapeHtml(val.comment)}` : "";
-      if (val.status === "approved") {
-        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-100 text-emerald-800">✔ Confirmado por ${by}</span>`;
-      }
-      if (val.status === "rejected") {
-        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-100 text-rose-800">✖ Observado por ${by}${comment}</span>`;
-      }
-      return "";
-    }
-
     function getUserSignature(user) {
       if (!user) return "";
       const pd = getUserPeriodData(user, state.selectedPeriod);
@@ -802,31 +862,32 @@
       });
     }
 
-    function getAllCategories() {
-      const set = new Set();
-      state.masterTasks.forEach(t => { if (t.cat) set.add(t.cat); });
-      Object.values(state.users).forEach(u => {
-        (u.customTasks || []).forEach(c => { if (c.cat) set.add(c.cat); });
-      });
-      return Array.from(set);
-    }
-
-    function refreshCategoriesDatalist() {
-      const dl = document.getElementById("tpl-categories-datalist");
-      if (!dl) return;
-      dl.innerHTML = getAllCategories()
-        .map(cat => `<option value="${escapeHtml(cat)}"></option>`)
-        .join("");
-    }
-
     // =========================================================================
-    // INICIALIZACIÓN Y CONEXIÓN A LA NUBE (SEGURA CON getDoc + merge)
+    // INICIALIZACIÓN Y CONEXIÓN A LA NUBE (100% COMPATIBLE CON NETLIFY LIVE)
     // =========================================================================
     async function init() {
       renderPeriodSelector();
       updateCountdown();
       setInterval(updateCountdown, 60000);
       setupDelegatedEvents();
+
+      const savedLogo = localStorage.getItem("coalc_school_logo_2026");
+      if (savedLogo) applySchoolLogo(savedLogo);
+
+      const savedTemplates = localStorage.getItem("coalc_master_tasks_2026");
+      if (savedTemplates) {
+        try {
+          const parsed = JSON.parse(savedTemplates);
+          if (Array.isArray(parsed) && parsed.length > 0) state.masterTasks = parsed;
+        } catch (e) {}
+      }
+
+      const savedId = localStorage.getItem("coalc_user_id_2026");
+      const savedRaw = localStorage.getItem("coalc_user_raw_2026");
+      if (savedId) {
+        state.currentUserId = savedId;
+        state.rawIdentifier = savedRaw || savedId;
+      }
 
       const isConfigured = firebaseConfig.apiKey && !firebaseConfig.apiKey.includes("PEGA_AQUI");
 
@@ -837,215 +898,132 @@
           db = getFirestore(app);
           state.cloudEnabled = true;
 
-          onAuthStateChanged(auth, async (user) => {
-            if (user) {
-              let targetUid = user.uid;
-              try {
-                const savedLinkedUid = localStorage.getItem(LINKED_USER_KEY);
-                if (savedLinkedUid) {
-                  const linkedSnap = await getDoc(doc(db, COLLECTION_NAME, savedLinkedUid));
-                  if (linkedSnap.exists()) {
-                    targetUid = savedLinkedUid;
-                  }
-                }
-              } catch (e) {
-                console.error("Error leyendo sesión vinculada:", e);
-              }
-              const changedUser = state.currentUserId !== targetUid;
-              state.currentUserId = targetUid;
-              await loadTemplateFromCloud();
-              await ensureCurrentUserInCloud(targetUid);
-              if (changedUser || !unsubscribeUsers) {
-                listenToCloudUsers();
-              }
-              if (!unsubscribeTemplate) {
-                listenToCloudTemplate();
-              }
-            }
-          });
-
           await signInAnonymously(auth);
+          listenToCloudBranding();
+          listenToCloudTemplates();
+          listenToCloudUsers();
         } catch (err) {
           console.error("Error conectando Firebase:", err);
-          fallbackToLocal("Error de configuración Firebase (usando modo local)");
+          fallbackToLocal("Error de configuración Firebase (modo local)");
         }
       } else {
         fallbackToLocal("Modo local (falta pegar credenciales Firebase)");
       }
-    }
 
-    async function ensureCurrentUserInCloud(userId) {
-      if (!state.cloudEnabled || !db || !userId) return;
-      if (initUserPromise) return initUserPromise;
-
-      initUserPromise = (async () => {
-        try {
-          const userRef = doc(db, COLLECTION_NAME, userId);
-          const snap = await getDoc(userRef);
-          if (snap.exists()) {
-            state.users[userId] = { id: userId, ...snap.data() };
-          } else {
-            const freshUser = createDefaultUser(userId);
-            state.users[userId] = freshUser;
-            await setDoc(userRef, freshUser, { merge: true });
-          }
-          syncInputsFromUser();
-          renderAll(true);
-        } catch (err) {
-          console.error("Error verificando usuario en Firestore:", err);
-          setSyncIndicator("● Error verificando sesión en la nube", "error");
-        } finally {
-          initUserPromise = null;
-        }
-      })();
-
-      return initUserPromise;
-    }
-
-    function applyTemplateTasks(tasks) {
-      if (!Array.isArray(tasks) || tasks.length === 0) return;
-      state.masterTasks = tasks
-        .filter(t => t && t.id && t.text && t.cat && Array.isArray(t.roles))
-        .map(t => ({
-          id: String(t.id),
-          cat: String(t.cat),
-          text: String(t.text),
-          roles: [...t.roles],
-          ...(t.assistantArea ? { assistantArea: String(t.assistantArea) } : {}),
-          ...(t.areaOnly ? { areaOnly: true } : {})
-        }));
-      refreshCategoriesDatalist();
-    }
-
-    function applyConfigDoc(data) {
-      if (!data) return;
-      if (Array.isArray(data.tasks) && data.tasks.length > 0) {
-        applyTemplateTasks(data.tasks);
-      }
-      if (Array.isArray(data.periods) && data.periods.length > 0) {
-        const merged = [...DEFAULT_PERIODS];
-        data.periods.forEach(p => {
-          if (p && p.id && p.label) {
-            const idx = merged.findIndex(x => x.id === p.id);
-            if (idx >= 0) merged[idx] = { ...merged[idx], ...p };
-            else merged.push(p);
-          }
-        });
-        state.periods = merged;
-      }
-      if (data.activePeriod && state.periods.some(p => p.id === data.activePeriod)) {
-        state.activePeriod = data.activePeriod;
-        if (!state.userPickedPeriod) {
-          state.selectedPeriod = data.activePeriod;
-        }
-      }
-      renderPeriodSelector();
-      updateCountdown();
-    }
-
-    async function loadTemplateFromCloud() {
-      if (!state.cloudEnabled || !db) return;
-      try {
-        const snap = await getDoc(doc(db, CONFIG_COLLECTION, TEMPLATE_DOC_ID));
-        if (snap.exists()) {
-          applyConfigDoc(snap.data());
-        }
-      } catch (err) {
-        console.error("Error leyendo plantilla desde config_institucional:", err);
-      }
-    }
-
-    function listenToCloudTemplate() {
-      if (!state.cloudEnabled || !db) return;
-      if (unsubscribeTemplate) {
-        unsubscribeTemplate();
-        unsubscribeTemplate = null;
-      }
-      unsubscribeTemplate = onSnapshot(
-        doc(db, CONFIG_COLLECTION, TEMPLATE_DOC_ID),
-        (docSnap) => {
-          if (docSnap.exists()) {
-            applyConfigDoc(docSnap.data());
-            renderAll(true);
-            if (!document.getElementById("view-dashboard").classList.contains("hidden")) {
-              renderDashboard();
-            }
-            if (state.userTemplateTargetId && !document.getElementById("user-template-modal").classList.contains("hidden")) {
-              renderUserTemplateModal();
-            }
-          }
-        },
-        (err) => {
-          console.error("Error escuchando plantilla en vivo:", err);
-        }
-      );
+      updateViewVisibility();
     }
 
     function fallbackToLocal(msg) {
       state.cloudEnabled = false;
-      state.currentUserId = "local_user_1";
       try {
-        const savedTpl = localStorage.getItem(LOCAL_TEMPLATE_KEY);
-        if (savedTpl) {
-          const parsedTpl = JSON.parse(savedTpl);
-          if (Array.isArray(parsedTpl) && parsedTpl.length > 0) {
-            applyTemplateTasks(parsedTpl);
-          }
-        }
+        const saved = localStorage.getItem("cartilla_cierre_2026_cloud_fallback");
+        if (saved) state.users = JSON.parse(saved).users || {};
       } catch (e) {
-        console.error("Error leyendo plantilla local:", e);
-      }
-      try {
-        const saved = localStorage.getItem(LOCAL_FALLBACK_KEY);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (parsed && typeof parsed.users === "object" && parsed.users !== null) {
-            state.users = parsed.users;
-          }
-        }
-      } catch (e) {
-        console.error("Error leyendo respaldo local:", e);
         state.users = {};
       }
-      if (!state.users[state.currentUserId]) {
-        state.users[state.currentUserId] = createDefaultUser(state.currentUserId);
+      if (state.currentUserId) {
+        ensureUserExists(state.currentUserId, state.rawIdentifier);
+        syncInputsFromUser();
+        renderAll(true);
       }
-      syncInputsFromUser();
-      renderAll(true);
       setSyncIndicator("● " + msg, "neutral");
     }
 
-    function listenToCloudUsers() {
-      if (unsubscribeUsers) {
-        unsubscribeUsers();
-        unsubscribeUsers = null;
-      }
+    function listenToCloudBranding() {
+      onSnapshot(doc(db, CONFIG_COLLECTION, "branding"), (docSnap) => {
+        if (docSnap.exists() && docSnap.data().logo) {
+          applySchoolLogo(docSnap.data().logo);
+        }
+      }, (err) => console.error("Error branding:", err));
+    }
 
+    function listenToCloudTemplates() {
+      onSnapshot(doc(db, CONFIG_COLLECTION, "plantillas"), (docSnap) => {
+        if (docSnap.exists()) {
+          const data = docSnap.data();
+          if (Array.isArray(data.tasks) && data.tasks.length > 0) {
+            state.masterTasks = data.tasks;
+            localStorage.setItem("coalc_master_tasks_2026", JSON.stringify(state.masterTasks));
+          }
+          if (Array.isArray(data.periods) && data.periods.length > 0) {
+            const merged = [...DEFAULT_PERIODS];
+            data.periods.forEach(p => {
+              if (p && p.id && p.label) {
+                const idx = merged.findIndex(x => x.id === p.id);
+                if (idx >= 0) merged[idx] = { ...merged[idx], ...p };
+                else merged.push(p);
+              }
+            });
+            state.periods = merged;
+          }
+          if (data.activePeriod && state.periods.some(p => p.id === data.activePeriod)) {
+            state.activePeriod = data.activePeriod;
+            if (!state.userPickedPeriod) {
+              state.selectedPeriod = data.activePeriod;
+            }
+          }
+          renderPeriodSelector();
+          updateCountdown();
+          if (state.currentUserId) renderAll(true);
+          if (!document.getElementById("view-dashboard").classList.contains("hidden")) renderDashboard();
+          if (state.modalUserId) openAuditModal(state.modalUserId, true);
+        }
+      }, (err) => console.error("Error plantillas:", err));
+    }
+
+    function applySchoolLogo(dataUrl) {
+      state.schoolLogo = dataUrl;
+      const img = document.getElementById("school-logo-img");
+      const fallback = document.getElementById("school-logo-fallback");
+      const box = document.getElementById("school-logo-box");
+      const printImg = document.getElementById("print-school-logo");
+
+      if (dataUrl) {
+        img.src = dataUrl;
+        img.classList.remove("hidden");
+        fallback.classList.add("hidden");
+        box.classList.remove("bg-indigo-600");
+        box.classList.add("bg-white");
+
+        printImg.src = dataUrl;
+        printImg.classList.remove("hidden");
+      }
+    }
+
+    function listenToCloudUsers() {
       setSyncIndicator("● Conectado en vivo (Nube)", "ok");
 
-      unsubscribeUsers = onSnapshot(
+      onSnapshot(
         collection(db, COLLECTION_NAME),
-        (snapshot) => {
+        async (snapshot) => {
           const updatedUsers = {};
           snapshot.forEach((docSnap) => {
             updatedUsers[docSnap.id] = { id: docSnap.id, ...docSnap.data() };
           });
-
-          // Preservar estado local en curso si el documento aún no termina de llegar del servidor
-          if (state.currentUserId && !updatedUsers[state.currentUserId] && state.users[state.currentUserId]) {
-            updatedUsers[state.currentUserId] = state.users[state.currentUserId];
-          }
-
           state.users = updatedUsers;
 
-          if (state.currentUserId && state.users[state.currentUserId]) {
-            syncInputsFromUser();
-            const meSig = getUserSignature(state.users[state.currentUserId]);
-            if (meSig !== state.lastRenderedMeSignature) {
-              const activeEl = document.activeElement;
-              const typingInTasks = activeEl && activeEl.closest && activeEl.closest("#tasks-container") && activeEl.tagName === "INPUT" && activeEl.type === "text";
-              if (!typingInTasks) {
-                renderAll(true);
+          if (state.currentUserId) {
+            if (!state.users[state.currentUserId]) {
+              // Verificar con getDoc antes de crear para no sobrescribir nada
+              try {
+                const snap = await getDoc(doc(db, COLLECTION_NAME, state.currentUserId));
+                if (snap.exists()) {
+                  state.users[state.currentUserId] = { id: state.currentUserId, ...snap.data() };
+                } else {
+                  ensureUserExists(state.currentUserId, state.rawIdentifier);
+                  await setDoc(doc(db, COLLECTION_NAME, state.currentUserId), state.users[state.currentUserId], { merge: true });
+                }
+              } catch (e) {
+                console.error("Error verificando usuario:", e);
+              }
+            }
+            if (state.users[state.currentUserId]) {
+              syncInputsFromUser();
+              const meSig = getUserSignature(state.users[state.currentUserId]);
+              if (meSig !== state.lastRenderedMeSignature) {
+                const activeEl = document.activeElement;
+                const typingInTasks = activeEl && activeEl.closest && activeEl.closest("#tasks-container") && activeEl.tagName === "INPUT" && activeEl.type === "text";
+                if (!typingInTasks) renderAll(true);
               }
             }
           }
@@ -1053,7 +1031,6 @@
           if (!document.getElementById("view-dashboard").classList.contains("hidden")) {
             renderDashboard();
           }
-
           if (state.modalUserId && state.users[state.modalUserId]) {
             const modalSig = getUserSignature(state.users[state.modalUserId]);
             const activeEl = document.activeElement;
@@ -1065,16 +1042,112 @@
         },
         (error) => {
           console.error("Error en sincronización en vivo:", error);
-          setSyncIndicator("● Sin conexión en vivo (revisa internet o permisos)", "error");
-          showToast("Error al sincronizar con la nube. Revisa tu conexión.", "error");
+          setSyncIndicator("● Error de conexión en vivo", "error");
+          showToast("Error conectando con Firestore. Revisa tu conexión.", "error");
         }
       );
+    }
+
+    function ensureUserExists(userId, rawIdentifier) {
+      if (!state.users[userId]) {
+        state.users[userId] = {
+          id: userId,
+          identifier: rawIdentifier || userId,
+          name: "",
+          role: "jefe",
+          course: "",
+          photo: "",
+          completed: {},
+          notes: {},
+          validations: {},
+          customTasks: [],
+          updatedAt: new Date().toISOString()
+        };
+      }
+    }
+
+    window.handleUserLogin = async function(event) {
+      event.preventDefault();
+      const raw = document.getElementById("login-identifier").value.trim();
+      if (!raw) return;
+
+      const normId = normalizeUserId(raw);
+      if (normId.length < 4) {
+        showToast("Por favor ingresa un RUT o correo institucional válido.", "error");
+        return;
+      }
+
+      const btn = document.getElementById("btn-login-submit");
+      const origText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "Verificando ficha en la nube...";
+
+      state.currentUserId = normId;
+      state.rawIdentifier = raw;
+      localStorage.setItem("coalc_user_id_2026", normId);
+      localStorage.setItem("coalc_user_raw_2026", raw);
+
+      if (state.cloudEnabled && db) {
+        try {
+          const snap = await getDoc(doc(db, COLLECTION_NAME, normId));
+          if (snap.exists()) {
+            state.users[normId] = { id: normId, ...snap.data() };
+          } else {
+            ensureUserExists(normId, raw);
+            await setDoc(doc(db, COLLECTION_NAME, normId), state.users[normId], { merge: true });
+          }
+        } catch (err) {
+          console.error("Error verificando usuario:", err);
+          if (!state.users[normId]) ensureUserExists(normId, raw);
+        }
+      } else if (!state.users[normId]) {
+        ensureUserExists(normId, raw);
+        localStorage.setItem("cartilla_cierre_2026_cloud_fallback", JSON.stringify({ users: state.users }));
+      }
+
+      btn.disabled = false;
+      btn.textContent = origText;
+      syncInputsFromUser();
+      renderAll(true);
+      switchView("cartilla");
+    };
+
+    window.switchUserAccount = function() {
+      flushProfileSave();
+      state.currentUserId = null;
+      state.rawIdentifier = "";
+      localStorage.removeItem("coalc_user_id_2026");
+      localStorage.removeItem("coalc_user_raw_2026");
+      document.getElementById("login-identifier").value = "";
+      updateViewVisibility();
+    };
+
+    function updateViewVisibility() {
+      const loginSec = document.getElementById("view-login");
+      const cartillaSec = document.getElementById("view-cartilla");
+      const dashSec = document.getElementById("view-dashboard");
+
+      if (!dashSec.classList.contains("hidden")) {
+        loginSec.classList.add("hidden");
+        cartillaSec.classList.add("hidden");
+        return;
+      }
+
+      if (state.currentUserId) {
+        loginSec.classList.add("hidden");
+        cartillaSec.classList.remove("hidden");
+        document.getElementById("active-user-badge").textContent = state.rawIdentifier || state.currentUserId;
+      } else {
+        loginSec.classList.remove("hidden");
+        cartillaSec.classList.add("hidden");
+      }
     }
 
     function syncInputsFromUser() {
       const me = state.users[state.currentUserId];
       if (!me) return;
       const activeId = document.activeElement ? document.activeElement.id : "";
+      document.getElementById("active-user-badge").textContent = me.identifier || state.rawIdentifier || state.currentUserId;
       if (activeId !== "input-name" && !pendingProfileDirty) {
         document.getElementById("input-name").value = me.name || "";
       }
@@ -1082,11 +1155,11 @@
         document.getElementById("input-role").value = me.role || "jefe";
       }
       const areaWrap = document.getElementById("assistant-area-wrapper");
-      const areaSelect = document.getElementById("input-assistant-area");
-      if (areaWrap && areaSelect) {
+      const areaSel = document.getElementById("input-assistant-area");
+      if (areaWrap && areaSel) {
         areaWrap.classList.toggle("hidden", me.role !== "asistente");
         if (activeId !== "input-assistant-area") {
-          areaSelect.value = me.assistantArea || "general";
+          areaSel.value = me.assistantArea || "general";
         }
       }
       if (activeId !== "input-course" && !pendingProfileDirty) {
@@ -1101,7 +1174,7 @@
       targetUser.updatedAt = updatedAt;
 
       if (state.cloudEnabled && db) {
-        setSyncIndicator("● Guardando cambios...", "saving");
+        setSyncIndicator("● Guardando...", "saving");
         try {
           await setDoc(
             doc(db, COLLECTION_NAME, userId),
@@ -1113,254 +1186,118 @@
         } catch (e) {
           console.error("Error guardando en Firestore:", e);
           setSyncIndicator("● Error al guardar en la nube", "error");
-          showToast("No se pudo guardar el último cambio. Verifica tu conexión.", "error");
+          showToast("No se pudo guardar el cambio. Revisa tu conexión.", "error");
         }
       } else {
-        try {
-          localStorage.setItem(LOCAL_FALLBACK_KEY, JSON.stringify({ users: state.users }));
-        } catch (e) {
-          console.error("Error guardando en respaldo local:", e);
-        }
+        localStorage.setItem("cartilla_cierre_2026_cloud_fallback", JSON.stringify({ users: state.users }));
       }
     }
 
     // =========================================================================
-    // EVENTOS DELEGADOS Y ACCESIBILIDAD
+    // DELEGACIÓN DE EVENTOS Y ACCESIBILIDAD
     // =========================================================================
     function setupDelegatedEvents() {
       const tasksContainer = document.getElementById("tasks-container");
       const dashGrid = document.getElementById("dash-cards-grid");
       const modalBody = document.getElementById("modal-body");
-      const roleTplBody = document.getElementById("role-template-body");
       const userTplBody = document.getElementById("user-template-body");
 
       tasksContainer.addEventListener("change", (e) => {
         const chk = e.target.closest("input[data-toggle-task]");
-        if (chk) {
-          toggleTask(chk.dataset.toggleTask);
-          return;
-        }
+        if (chk) { toggleTask(chk.dataset.toggleTask); return; }
         const noteInput = e.target.closest("input[data-note-task]");
-        if (noteInput) {
-          updateNote(noteInput.dataset.noteTask, noteInput.value);
-        }
+        if (noteInput) { updateNote(noteInput.dataset.noteTask, noteInput.value); }
       });
 
       dashGrid.addEventListener("click", (e) => {
         const auditBtn = e.target.closest("button[data-open-audit]");
-        if (auditBtn) {
-          openAuditModal(auditBtn.dataset.openAudit);
-          return;
-        }
-        const userTplBtn = e.target.closest("button[data-open-user-tpl]");
-        if (userTplBtn) {
-          openUserTemplateModal(userTplBtn.dataset.openUserTpl);
-          return;
-        }
+        if (auditBtn) { openAuditModal(auditBtn.dataset.openAudit); return; }
         const histBtn = e.target.closest("button[data-open-history]");
-        if (histBtn) {
-          openHistoryModal(histBtn.dataset.openHistory);
-          return;
-        }
+        if (histBtn) { openHistoryModal(histBtn.dataset.openHistory); return; }
         const pdfBtn = e.target.closest("button[data-print-pdf]");
-        if (pdfBtn) {
-          printUserSummaryPDF(pdfBtn.dataset.printPdf, state.selectedPeriod);
-          return;
-        }
+        if (pdfBtn) { printUserSummaryPDF(pdfBtn.dataset.printPdf, state.selectedPeriod); return; }
+        const userTplBtn = e.target.closest("button[data-open-user-tpl]");
+        if (userTplBtn) { openUserTemplateModal(userTplBtn.dataset.openUserTpl); return; }
         const photoBtn = e.target.closest("button[data-upload-photo]");
-        if (photoBtn) {
-          triggerPhotoUpload(photoBtn.dataset.uploadPhoto);
-        }
+        if (photoBtn) { triggerPhotoUpload(photoBtn.dataset.uploadPhoto); return; }
+        const delBtn = e.target.closest("button[data-delete-user]");
+        if (delBtn) { deleteUserRecord(delBtn.dataset.deleteUser); }
       });
 
       modalBody.addEventListener("click", (e) => {
         const valBtn = e.target.closest("button[data-validate-status]");
         if (valBtn) {
-          setTaskValidation(
-            valBtn.dataset.validateUser,
-            valBtn.dataset.validateTask,
-            valBtn.dataset.validateStatus
-          );
+          setTaskValidation(valBtn.dataset.validateUser, valBtn.dataset.validateTask, valBtn.dataset.validateStatus);
         }
       });
 
       modalBody.addEventListener("change", (e) => {
         const commentInput = e.target.closest("input[data-val-comment-task]");
         if (commentInput) {
-          updateValidationComment(
-            commentInput.dataset.valCommentUser,
-            commentInput.dataset.valCommentTask,
-            commentInput.value
-          );
+          updateValidationComment(commentInput.dataset.valCommentUser, commentInput.dataset.valCommentTask, commentInput.value);
         }
       });
 
-      // Eventos del editor de plantillas por rol (solo admin)
-      roleTplBody.addEventListener("input", (e) => {
-        const textInput = e.target.closest("input[data-tpl-text-id]");
-        if (textInput) {
-          const item = state.templateDraft.find(t => t.id === textInput.dataset.tplTextId);
-          if (item) {
-            item.text = textInput.value;
-            markTemplateDirty(true);
-          }
-        }
-      });
-
-      roleTplBody.addEventListener("change", (e) => {
-        const areaSel = e.target.closest("select[data-tpl-asist-area-id]");
-        if (areaSel) {
-          const item = state.templateDraft.find(t => t.id === areaSel.dataset.tplAsistAreaId);
-          if (item) {
-            if (areaSel.value === "all") {
-              delete item.assistantArea;
-              delete item.areaOnly;
-            } else {
-              item.assistantArea = areaSel.value;
-            }
-            markTemplateDirty(true);
-          }
-          return;
-        }
-        const roleChk = e.target.closest("input[data-tpl-role-toggle]");
-        if (roleChk) {
-          const taskId = roleChk.dataset.tplTaskId;
-          const roleKey = roleChk.dataset.tplRoleToggle;
-          const item = state.templateDraft.find(t => t.id === taskId);
-          if (!item) return;
-          if (roleChk.checked) {
-            if (!item.roles.includes(roleKey)) item.roles.push(roleKey);
-          } else {
-            item.roles = item.roles.filter(r => r !== roleKey);
-          }
-          markTemplateDirty(true);
-          renderRoleTemplateModal();
-        }
-      });
-
-      roleTplBody.addEventListener("click", (e) => {
-        const delBtn = e.target.closest("button[data-tpl-delete-id]");
-        if (delBtn) {
-          const taskId = delBtn.dataset.tplDeleteId;
-          if (!window.confirm("¿Quitar esta tarea de la plantilla? Los avances ya registrados en Firestore no se borran.")) return;
-          state.templateDraft = state.templateDraft.filter(t => t.id !== taskId);
-          markTemplateDirty(true);
-          renderRoleTemplateModal();
-        }
-      });
-
-      // Eventos del editor de plantilla individual por funcionario (solo admin)
       userTplBody.addEventListener("change", (e) => {
         const overrideInput = e.target.closest("input[data-user-override-task]");
         if (overrideInput) {
-          updateUserTaskOverride(
-            overrideInput.dataset.userOverrideUser,
-            overrideInput.dataset.userOverrideTask,
-            overrideInput.value
-          );
+          updateUserTaskOverride(overrideInput.dataset.userOverrideUser, overrideInput.dataset.userOverrideTask, overrideInput.value);
           return;
         }
         const customTextInput = e.target.closest("input[data-user-custom-edit]");
         if (customTextInput) {
-          updateUserCustomTaskText(
-            customTextInput.dataset.userCustomUser,
-            customTextInput.dataset.userCustomEdit,
-            customTextInput.value
-          );
+          updateUserCustomTaskText(customTextInput.dataset.userCustomUser, customTextInput.dataset.userCustomEdit, customTextInput.value);
         }
       });
 
       userTplBody.addEventListener("click", (e) => {
         const toggleHideBtn = e.target.closest("button[data-user-toggle-hide]");
-        if (toggleHideBtn) {
-          toggleUserHiddenTask(
-            toggleHideBtn.dataset.userHideUser,
-            toggleHideBtn.dataset.userToggleHide
-          );
-          return;
-        }
+        if (toggleHideBtn) { toggleUserHiddenTask(toggleHideBtn.dataset.userHideUser, toggleHideBtn.dataset.userToggleHide); return; }
         const resetOverrideBtn = e.target.closest("button[data-user-reset-override]");
-        if (resetOverrideBtn) {
-          updateUserTaskOverride(
-            resetOverrideBtn.dataset.userOverrideUser,
-            resetOverrideBtn.dataset.userResetOverride,
-            ""
-          );
-          return;
-        }
+        if (resetOverrideBtn) { updateUserTaskOverride(resetOverrideBtn.dataset.userOverrideUser, resetOverrideBtn.dataset.userResetOverride, ""); return; }
         const delCustomBtn = e.target.closest("button[data-user-custom-delete]");
-        if (delCustomBtn) {
-          deleteUserCustomTaskAdmin(
-            delCustomBtn.dataset.userCustomUser,
-            delCustomBtn.dataset.userCustomDelete
-          );
-        }
+        if (delCustomBtn) { deleteUserCustomTaskAdmin(delCustomBtn.dataset.userCustomUser, delCustomBtn.dataset.userCustomDelete); }
       });
 
-      // Cerrar modales con Escape o clic en el fondo
-      document.getElementById("audit-modal").addEventListener("click", (e) => {
-        if (e.target.id === "audit-modal") closeAuditModal();
-      });
-      document.getElementById("admin-modal").addEventListener("click", (e) => {
-        if (e.target.id === "admin-modal") closeAdminModal();
-      });
-      document.getElementById("role-template-modal").addEventListener("click", (e) => {
-        if (e.target.id === "role-template-modal") closeRoleTemplateModal();
-      });
-      document.getElementById("user-template-modal").addEventListener("click", (e) => {
-        if (e.target.id === "user-template-modal") closeUserTemplateModal();
-      });
-      document.getElementById("resume-modal").addEventListener("click", (e) => {
-        if (e.target.id === "resume-modal") closeResumeModal();
-      });
-      document.getElementById("history-modal").addEventListener("click", (e) => {
-        if (e.target.id === "history-modal") closeHistoryModal();
-      });
-      document.getElementById("periods-modal").addEventListener("click", (e) => {
-        if (e.target.id === "periods-modal") closePeriodsModal();
-      });
       document.getElementById("history-modal-body").addEventListener("click", (e) => {
         const btn = e.target.closest("button[data-jump-period]");
-        if (btn) {
-          changeSelectedPeriod(btn.dataset.jumpPeriod);
-          closeHistoryModal();
-        }
+        if (btn) { changeSelectedPeriod(btn.dataset.jumpPeriod); closeHistoryModal(); }
       });
+
       document.getElementById("periods-list-body").addEventListener("click", (e) => {
         const btn = e.target.closest("button[data-set-active-period]");
         if (btn) setActivePeriod(btn.dataset.setActivePeriod);
       });
-      document.getElementById("resume-list-body").addEventListener("click", (e) => {
-        const btn = e.target.closest("button[data-resume-uid]");
-        if (btn) selectExistingProfile(btn.dataset.resumeUid);
-      });
-      document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") {
-          if (!document.getElementById("admin-modal").classList.contains("hidden")) {
-            closeAdminModal();
-          } else if (!document.getElementById("periods-modal").classList.contains("hidden")) {
-            closePeriodsModal();
-          } else if (!document.getElementById("history-modal").classList.contains("hidden")) {
-            closeHistoryModal();
-          } else if (!document.getElementById("resume-modal").classList.contains("hidden")) {
-            closeResumeModal();
-          } else if (!document.getElementById("user-template-modal").classList.contains("hidden")) {
-            closeUserTemplateModal();
-          } else if (!document.getElementById("role-template-modal").classList.contains("hidden")) {
-            closeRoleTemplateModal();
-          } else if (!document.getElementById("audit-modal").classList.contains("hidden")) {
-            closeAuditModal();
-          }
-        }
+
+      ["audit-modal", "template-modal", "user-template-modal", "history-modal", "periods-modal", "admin-modal"].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener("click", (e) => {
+          if (e.target.id !== id) return;
+          if (id === "audit-modal") closeAuditModal();
+          else if (id === "template-modal") closeTemplateEditor();
+          else if (id === "user-template-modal") closeUserTemplateModal();
+          else if (id === "history-modal") closeHistoryModal();
+          else if (id === "periods-modal") closePeriodsModal();
+          else if (id === "admin-modal") closeAdminModal();
+        });
       });
 
-      window.addEventListener("beforeunload", () => {
-        flushProfileSave();
+      document.addEventListener("keydown", (e) => {
+        if (e.key !== "Escape") return;
+        if (!document.getElementById("admin-modal").classList.contains("hidden")) closeAdminModal();
+        else if (!document.getElementById("periods-modal").classList.contains("hidden")) closePeriodsModal();
+        else if (!document.getElementById("history-modal").classList.contains("hidden")) closeHistoryModal();
+        else if (!document.getElementById("user-template-modal").classList.contains("hidden")) closeUserTemplateModal();
+        else if (!document.getElementById("template-modal").classList.contains("hidden")) closeTemplateEditor();
+        else if (!document.getElementById("audit-modal").classList.contains("hidden")) closeAuditModal();
       });
+
+      window.addEventListener("beforeunload", () => flushProfileSave());
     }
 
     // =========================================================================
-    // LÓGICA DE INTERFAZ Y TAREAS
+    // SEMESTRES Y CUENTA REGRESIVA
     // =========================================================================
     function renderPeriodSelector() {
       const sel = document.getElementById("period-selector");
@@ -1372,10 +1309,14 @@
 
       const pObj = getPeriodObj(state.selectedPeriod);
       const yearShort = String(pObj.id || "2026").slice(2, 4) || "26";
-      const badge = document.getElementById("header-year-badge");
-      if (badge) badge.textContent = yearShort;
+      const fb = document.getElementById("school-logo-fallback");
+      if (fb) fb.textContent = yearShort;
       const title = document.getElementById("header-title");
       if (title) title.textContent = `Cartilla de Cierre Escolar · ${pObj.label}`;
+      const printTitle = document.getElementById("print-header-title");
+      if (printTitle) printTitle.textContent = `Colegio COALC — Cartilla de Cierre Escolar (${pObj.label})`;
+      const goalTitle = document.getElementById("collective-goal-title");
+      if (goalTitle) goalTitle.textContent = `Meta Colectiva Cierre Escolar · ${pObj.label}`;
     }
 
     window.changeSelectedPeriod = function(periodId) {
@@ -1384,13 +1325,9 @@
       state.userPickedPeriod = true;
       renderPeriodSelector();
       updateCountdown();
-      renderAll(true);
-      if (!document.getElementById("view-dashboard").classList.contains("hidden")) {
-        renderDashboard();
-      }
-      if (state.modalUserId) {
-        openAuditModal(state.modalUserId, false);
-      }
+      if (state.currentUserId) renderAll(true);
+      if (!document.getElementById("view-dashboard").classList.contains("hidden")) renderDashboard();
+      if (state.modalUserId) openAuditModal(state.modalUserId, false);
     };
 
     function updateCountdown() {
@@ -1400,9 +1337,7 @@
       const diff = deadline - now;
       const el = document.getElementById("countdown-text");
       if (!el) return;
-      const dateStr = isNaN(deadline.getTime())
-        ? "plazo"
-        : deadline.toLocaleDateString("es-CL", { day: "numeric", month: "short" });
+      const dateStr = isNaN(deadline.getTime()) ? "plazo" : deadline.toLocaleDateString("es-CL", { day: "numeric", month: "short" });
       if (diff <= 0) {
         el.textContent = `Plazo de cierre cumplido (${dateStr})`;
         return;
@@ -1412,9 +1347,273 @@
       el.textContent = `Quedan ${days} días y ${hours} hrs (${dateStr})`;
     }
 
+    // =========================================================================
+    // EDITOR VISUAL DE PLANTILLAS MAESTRAS (config_institucional/plantillas)
+    // =========================================================================
+    window.openTemplateEditor = function() {
+      if (!state.isAdmin) return;
+      state.draftTasks = JSON.parse(JSON.stringify(state.masterTasks));
+      state.templateFilter = "all";
+      updateTemplateFilterButtons();
+      renderTemplateEditorList();
+      const modal = document.getElementById("template-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    };
+
+    window.closeTemplateEditor = function() {
+      const modal = document.getElementById("template-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    };
+
+    window.setTemplateFilter = function(filter) {
+      state.templateFilter = filter;
+      updateTemplateFilterButtons();
+      renderTemplateEditorList();
+    };
+
+    function updateTemplateFilterButtons() {
+      document.querySelectorAll(".tpl-filter-btn").forEach(btn => {
+        btn.className = btn.dataset.tplfilter === state.templateFilter
+          ? "tpl-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white"
+          : "tpl-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100";
+      });
+    }
+
+    function renderTemplateEditorList() {
+      const container = document.getElementById("template-list-body");
+      const items = state.draftTasks
+        .map((t, originalIndex) => ({ ...t, originalIndex }))
+        .filter(t => state.templateFilter === "all" || (t.roles && t.roles.includes(state.templateFilter)));
+
+      if (items.length === 0) {
+        container.innerHTML = `<p class="text-center text-xs text-slate-500 py-8">No hay tareas asignadas a este filtro aún.</p>`;
+        return;
+      }
+
+      container.innerHTML = items.map(item => {
+        const idx = item.originalIndex;
+        const roles = item.roles || [];
+        const isExt = !!item.extended;
+        const hasAsist = roles.includes("asistente");
+        return `
+          <div class="bg-white p-3.5 rounded-xl border ${isExt ? 'border-sky-300 bg-sky-50/20' : 'border-slate-200'} shadow-2xs space-y-2.5">
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input type="text" value="${escapeHtml(item.cat || "")}"
+                onchange="updateDraftTaskField(${idx}, 'cat', this.value)"
+                placeholder="Dimensión / Categoría"
+                class="sm:w-1/3 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-slate-50 text-xs font-semibold text-slate-700 outline-none focus:border-indigo-500" />
+              <input type="text" value="${escapeHtml(item.text || "")}"
+                onchange="updateDraftTaskField(${idx}, 'text', this.value)"
+                placeholder="Descripción de la tarea"
+                class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-medium text-slate-900 outline-none focus:border-indigo-500" />
+              <button type="button" onclick="removeDraftTask(${idx})" title="Eliminar tarea de la plantilla"
+                class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold shrink-0">
+                🗑️ Quitar
+              </button>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 pt-1.5 border-t border-slate-100">
+              <div class="flex flex-wrap items-center gap-3">
+                <span class="text-[11px] font-bold text-slate-400 uppercase">Perfiles:</span>
+                <label class="inline-flex items-center gap-1 cursor-pointer">
+                  <input type="checkbox" ${roles.includes('jefe') ? 'checked' : ''} onchange="toggleDraftTaskRole(${idx}, 'jefe')" class="rounded text-indigo-600"> Prof. Jefe
+                </label>
+                <label class="inline-flex items-center gap-1 cursor-pointer">
+                  <input type="checkbox" ${roles.includes('asignatura') ? 'checked' : ''} onchange="toggleDraftTaskRole(${idx}, 'asignatura')" class="rounded text-indigo-600"> Doc. Asignatura
+                </label>
+                <label class="inline-flex items-center gap-1 cursor-pointer">
+                  <input type="checkbox" ${roles.includes('pie') ? 'checked' : ''} onchange="toggleDraftTaskRole(${idx}, 'pie')" class="rounded text-indigo-600"> PIE
+                </label>
+                <label class="inline-flex items-center gap-1 cursor-pointer">
+                  <input type="checkbox" ${roles.includes('asistente') ? 'checked' : ''} onchange="toggleDraftTaskRole(${idx}, 'asistente')" class="rounded text-indigo-600"> Asistente
+                </label>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                ${hasAsist ? `
+                  <select onchange="updateDraftAssistantArea(${idx}, this.value)" class="px-2 py-1 rounded-lg border border-indigo-200 bg-indigo-50/40 text-[11px] font-medium text-indigo-900 outline-none">
+                    <option value="all" ${!item.assistantArea ? "selected" : ""}>Área Asist.: Todas</option>
+                    <option value="inspector" ${item.assistantArea === "inspector" ? "selected" : ""}>Inspectoría y Patio</option>
+                    <option value="cra" ${item.assistantArea === "cra" ? "selected" : ""}>Biblioteca CRA</option>
+                    <option value="convivencia" ${item.assistantArea === "convivencia" ? "selected" : ""}>Convivencia / Psicosocial</option>
+                    <option value="aula" ${item.assistantArea === "aula" ? "selected" : ""}>Asist. Aula / Párvulos</option>
+                    <option value="administracion" ${item.assistantArea === "administracion" ? "selected" : ""}>Administración / TI</option>
+                  </select>
+                ` : ''}
+                <label class="inline-flex items-center gap-1.5 cursor-pointer px-2.5 py-1 rounded-lg ${isExt ? 'bg-sky-100 text-sky-900 border border-sky-300 font-bold' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 font-medium'}">
+                  <input type="checkbox" ${isExt ? 'checked' : ''} onchange="toggleDraftTaskExtended(${idx})" class="rounded text-sky-600">
+                  ⏳ Plazo extendido
+                </label>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    window.updateDraftTaskField = function(index, field, value) {
+      if (!state.draftTasks[index]) return;
+      state.draftTasks[index][field] = value.trim();
+    };
+
+    window.updateDraftAssistantArea = function(index, area) {
+      const task = state.draftTasks[index];
+      if (!task) return;
+      if (area === "all") {
+        delete task.assistantArea;
+        delete task.areaOnly;
+      } else {
+        task.assistantArea = area;
+      }
+    };
+
+    window.toggleDraftTaskRole = function(index, role) {
+      const task = state.draftTasks[index];
+      if (!task) return;
+      if (!task.roles) task.roles = [];
+      if (task.roles.includes(role)) task.roles = task.roles.filter(r => r !== role);
+      else task.roles.push(role);
+      renderTemplateEditorList();
+    };
+
+    window.toggleDraftTaskExtended = function(index) {
+      const task = state.draftTasks[index];
+      if (!task) return;
+      task.extended = !task.extended;
+      renderTemplateEditorList();
+    };
+
+    window.removeDraftTask = function(index) {
+      if (!confirm("¿Quitar esta tarea de la plantilla maestra?")) return;
+      state.draftTasks.splice(index, 1);
+      renderTemplateEditorList();
+    };
+
+    window.addMasterTaskItem = function() {
+      const cat = document.getElementById("new-tpl-cat").value.trim() || "5. Cierre Administrativo y Pastoral Institucional";
+      const text = document.getElementById("new-tpl-text").value.trim();
+      const extended = document.getElementById("new-tpl-extended").checked;
+      const asistArea = document.getElementById("new-tpl-asist-area").value;
+      if (!text) {
+        showToast("Escribe la descripción de la tarea antes de añadirla.", "error");
+        return;
+      }
+      const roles = [];
+      if (document.getElementById("new-role-jefe").checked) roles.push("jefe");
+      if (document.getElementById("new-role-asignatura").checked) roles.push("asignatura");
+      if (document.getElementById("new-role-pie").checked) roles.push("pie");
+      if (document.getElementById("new-role-asistente").checked) roles.push("asistente");
+
+      if (roles.length === 0) {
+        showToast("Selecciona al menos un perfil al que aplique esta tarea.", "error");
+        return;
+      }
+
+      const newTask = { id: "tpl_" + Date.now(), cat, text, roles, extended };
+      if (roles.includes("asistente") && asistArea !== "all") {
+        newTask.assistantArea = asistArea;
+      }
+      state.draftTasks.push(newTask);
+
+      document.getElementById("new-tpl-text").value = "";
+      document.getElementById("new-tpl-extended").checked = false;
+      renderTemplateEditorList();
+    };
+
+    window.resetDefaultTemplates = function() {
+      if (!confirm("¿Restaurar las tareas originales de fábrica? Luego deberás pulsar Guardar para publicar.")) return;
+      state.draftTasks = JSON.parse(JSON.stringify(DEFAULT_MASTER_TASKS));
+      renderTemplateEditorList();
+    };
+
+    window.saveTemplatesToCloud = async function() {
+      if (!state.isAdmin) return;
+      const cleanTasks = state.draftTasks.filter(t => t.text && t.text.trim().length > 0 && t.roles && t.roles.length > 0);
+      if (cleanTasks.length === 0) {
+        showToast("La plantilla debe tener al menos una tarea válida.", "error");
+        return;
+      }
+
+      state.masterTasks = cleanTasks;
+      localStorage.setItem("coalc_master_tasks_2026", JSON.stringify(cleanTasks));
+
+      if (state.cloudEnabled && db) {
+        try {
+          await setDoc(doc(db, CONFIG_COLLECTION, "plantillas"), {
+            tasks: cleanTasks,
+            updatedAt: new Date().toISOString(),
+            updatedBy: state.validatorRole
+          }, { merge: true });
+          showToast("Plantilla maestra guardada y publicada en vivo.", "success");
+        } catch (err) {
+          console.error("Error guardando plantilla:", err);
+          showToast("Error al sincronizar la plantilla con Firestore.", "error");
+        }
+      } else {
+        showToast("Plantilla guardada (modo local).", "info");
+      }
+
+      closeTemplateEditor();
+      if (state.currentUserId) renderAll(true);
+      renderDashboard();
+    };
+
+    // =========================================================================
+    // SUBIDA DEL LOGO INSTITUCIONAL (config_institucional/branding)
+    // =========================================================================
+    window.triggerSchoolLogoUpload = function() {
+      if (!state.isAdmin) return;
+      document.getElementById("school-logo-input").click();
+    };
+
+    window.processSchoolLogo = function(event) {
+      const file = event.target.files[0];
+      if (!file || !state.isAdmin) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = async function() {
+          const canvas = document.createElement("canvas");
+          const size = 220;
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext("2d");
+
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = (img.height - minSide) / 2;
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+
+          const compressedLogo = canvas.toDataURL("image/jpeg", 0.85);
+          applySchoolLogo(compressedLogo);
+          localStorage.setItem("coalc_school_logo_2026", compressedLogo);
+
+          if (state.cloudEnabled && db) {
+            try {
+              await setDoc(doc(db, CONFIG_COLLECTION, "branding"), {
+                logo: compressedLogo,
+                updatedAt: new Date().toISOString(),
+                updatedBy: state.validatorRole
+              }, { merge: true });
+              showToast("Logo del colegio actualizado y sincronizado.", "success");
+            } catch (err) {
+              console.error("Error subiendo logo:", err);
+              showToast("Error al sincronizar logo con la nube.", "error");
+            }
+          }
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+      event.target.value = "";
+    };
+
+    // =========================================================================
+    // INTERFAZ, TAREAS Y CÁLCULO DE ESTADÍSTICAS
+    // =========================================================================
     window.switchView = function(view) {
       flushProfileSave();
-      document.getElementById("view-cartilla").classList.toggle("hidden", view !== "cartilla");
       document.getElementById("view-dashboard").classList.toggle("hidden", view !== "dashboard");
 
       document.getElementById("tab-cartilla").className = view === "cartilla"
@@ -1425,8 +1624,14 @@
         ? "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-indigo-600 text-white transition"
         : "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition";
 
-      if (view === "dashboard") renderDashboard();
-      if (view === "cartilla") renderAll(true);
+      if (view === "dashboard") {
+        document.getElementById("view-login").classList.add("hidden");
+        document.getElementById("view-cartilla").classList.add("hidden");
+        renderDashboard();
+      } else {
+        updateViewVisibility();
+        if (state.currentUserId) renderAll(true);
+      }
     };
 
     window.handleProfileChange = function() {
@@ -1436,11 +1641,8 @@
       me.course = document.getElementById("input-course").value;
       updateProfileHeader();
       pendingProfileDirty = true;
-
       if (profileSaveTimer) clearTimeout(profileSaveTimer);
-      profileSaveTimer = setTimeout(() => {
-        flushProfileSave();
-      }, 600);
+      profileSaveTimer = setTimeout(() => flushProfileSave(), 600);
     };
 
     window.flushProfileSave = function() {
@@ -1453,10 +1655,7 @@
       const me = state.users[state.currentUserId];
       if (!me) return;
       state.lastRenderedMeSignature = getUserSignature(me);
-      saveUserPatch(state.currentUserId, {
-        name: me.name || "",
-        course: me.course || ""
-      });
+      saveUserPatch(state.currentUserId, { name: me.name || "", course: me.course || "" });
     };
 
     window.handleRoleChange = function() {
@@ -1483,7 +1682,7 @@
       const userArea = (user && user.assistantArea) || "general";
       const base = state.masterTasks
         .filter(t => {
-          if (!Array.isArray(t.roles) || !t.roles.includes(user.role)) return false;
+          if (!t.roles || !t.roles.includes(user.role)) return false;
           if (user.role === "asistente" && t.assistantArea) {
             if (userArea === "general") return !t.areaOnly;
             return t.assistantArea === userArea;
@@ -1509,23 +1708,31 @@
     }
 
     function calculateStats(user, periodId = state.selectedPeriod) {
-      const tasks = getTasksForUser(user);
+      const allTasks = getTasksForUser(user);
       const pd = getUserPeriodData(user, periodId);
-      const total = tasks.length;
-      const done = tasks.filter(t => pd.completed && pd.completed[t.id]).length;
+      const regularTasks = allTasks.filter(t => !t.extended);
+      const extendedTasks = allTasks.filter(t => !!t.extended);
+      const baseForScore = regularTasks.length > 0 ? regularTasks : allTasks;
+
+      const total = baseForScore.length;
+      const done = baseForScore.filter(t => pd.completed && pd.completed[t.id]).length;
       const validations = pd.validations || {};
-      const verified = tasks.filter(t => validations[t.id] && validations[t.id].status === "approved").length;
-      const rejected = tasks.filter(t => validations[t.id] && validations[t.id].status === "rejected").length;
+      const verified = baseForScore.filter(t => validations[t.id] && validations[t.id].status === "approved").length;
+      const rejected = allTasks.filter(t => validations[t.id] && validations[t.id].status === "rejected").length;
+
+      const extendedTotal = extendedTasks.length;
+      const extendedDone = extendedTasks.filter(t => pd.completed && pd.completed[t.id]).length;
+
       const percent = total === 0 ? 0 : Math.round((done / total) * 100);
       const verifiedPercent = total === 0 ? 0 : Math.round((verified / total) * 100);
-      return { total, done, verified, rejected, percent, verifiedPercent, tasks };
+
+      return { total, done, verified, rejected, percent, verifiedPercent, extendedTotal, extendedDone, tasks: allTasks };
     }
 
     function updateProfileHeader() {
       const me = state.users[state.currentUserId];
       if (!me) return;
-      const initials = getInitials(me.name, "DC");
-      document.getElementById("profile-initials").textContent = initials;
+      document.getElementById("profile-initials").textContent = getInitials(me.name, "DC");
 
       const img = document.getElementById("profile-photo");
       const initSpan = document.getElementById("profile-initials");
@@ -1550,17 +1757,9 @@
       state.lastRenderedMeSignature = sig;
 
       updateProfileHeader();
-      const { total, done, verified, percent, tasks } = calculateStats(me);
-
-      // Mostrar sugerencia de retomar cartilla solo si la actual está vacía y existen otras con nombre
-      const resumeHint = document.getElementById("resume-hint-banner");
-      if (resumeHint) {
-        const hasOtherNamed = Object.values(state.users).some(
-          u => u && u.id !== state.currentUserId && String(u.name || "").trim().length > 0
-        );
-        const isCurrentEmpty = !String(me.name || "").trim() && done === 0;
-        resumeHint.classList.toggle("hidden", !(isCurrentEmpty && hasOtherNamed));
-      }
+      const { total, done, verified, percent, extendedTotal, extendedDone, tasks } = calculateStats(me, state.selectedPeriod);
+      const pd = getUserPeriodData(me, state.selectedPeriod);
+      const remaining = total - done;
 
       const circle = document.getElementById("progress-circle");
       const circumference = 251.2;
@@ -1571,13 +1770,37 @@
       document.getElementById("count-verified").textContent = verified;
       document.getElementById("count-total-2").textContent = total;
 
+      const extLine = document.getElementById("extended-summary-line");
+      if (extendedTotal > 0) {
+        extLine.classList.remove("hidden");
+        document.getElementById("count-extended").textContent = `${extendedDone}/${extendedTotal}`;
+      } else {
+        extLine.classList.add("hidden");
+      }
+
+      const celebBanner = document.getElementById("celebration-banner");
+      const nudge = document.getElementById("personal-nudge");
+      if (percent === 100 && total > 0) {
+        celebBanner.classList.remove("hidden");
+        nudge.textContent = "🏆 ¡Meta regular cumplida!";
+      } else {
+        celebBanner.classList.add("hidden");
+        if (remaining === 1) nudge.textContent = "🔥 ¡Solo te falta 1 tarea para el 100%!";
+        else if (percent >= 75) nudge.textContent = `⚡ ¡Recta final! Faltan ${remaining} tareas`;
+        else if (done > 0) nudge.textContent = `🚀 ¡Buen ritmo! Faltan ${remaining} tareas`;
+        else nudge.textContent = `✨ ${total} tareas regulares asignadas`;
+      }
+
       const badge = document.getElementById("status-badge");
       if (verified === total && total > 0) {
-        badge.textContent = "✔ Validado 100% por Gestión";
+        badge.textContent = "🏆 Validado 100% por Gestión";
         badge.className = "inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800";
-      } else if (percent === 100) {
-        badge.textContent = "Declarado 100% · En revisión";
+      } else if (percent === 100 && total > 0) {
+        badge.textContent = "🚀 Declarado 100% · En revisión";
         badge.className = "inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800";
+      } else if (percent >= 75) {
+        badge.textContent = "⚡ Recta Final";
+        badge.className = "inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-800";
       } else {
         badge.textContent = "En Proceso";
         badge.className = "inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800";
@@ -1589,12 +1812,10 @@
         groups[t.cat].push(t);
       });
 
-      const categories = Object.keys(groups);
       const container = document.getElementById("tasks-container");
       container.innerHTML = "";
 
-      const pd = getUserPeriodData(me, state.selectedPeriod);
-      categories.forEach((cat) => {
+      Object.keys(groups).forEach((cat) => {
         const catTasks = groups[cat];
         const catDone = catTasks.filter(t => pd.completed && pd.completed[t.id]).length;
 
@@ -1613,10 +1834,20 @@
               const checked = !!(pd.completed && pd.completed[t.id]);
               const note = (pd.notes && pd.notes[t.id]) || "";
               const val = (pd.validations && pd.validations[t.id]) || null;
-              const validationBadge = renderValidationBadge(val);
+
+              let validationBadge = "";
+              if (val && val.status === "approved") {
+                validationBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-100 text-emerald-800">✔ Confirmado por ${escapeHtml(val.by || "Gestión")}</span>`;
+              } else if (val && val.status === "rejected") {
+                validationBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-100 text-rose-800">✖ Observado por ${escapeHtml(val.by || "Gestión")}${val.comment ? ': ' + escapeHtml(val.comment) : ''}</span>`;
+              }
+
+              const extendedBadge = t.extended
+                ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-sky-100 text-sky-800 border border-sky-200">⏳ Plazo extendido</span>`
+                : "";
 
               return `
-                <div class="p-4 hover:bg-slate-50/70 transition ${val && val.status === 'rejected' ? 'bg-rose-50/30' : ''}">
+                <div class="p-4 hover:bg-slate-50/70 transition ${val && val.status === 'rejected' ? 'bg-rose-50/30' : t.extended ? 'bg-sky-50/20' : ''}">
                   <div class="flex items-start gap-3">
                     <input type="checkbox" id="chk_${safeTaskId}" data-toggle-task="${safeTaskId}" ${checked ? "checked" : ""}
                       class="mt-1 w-5 h-5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" />
@@ -1626,7 +1857,10 @@
                           ${escapeHtml(t.text)}
                           ${t.isCustom ? '<span class="ml-1.5 inline-block px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-semibold no-print">Asignada</span>' : ''}
                         </label>
-                        ${validationBadge}
+                        <div class="flex flex-wrap items-center gap-1.5">
+                          ${extendedBadge}
+                          ${validationBadge}
+                        </div>
                       </div>
                       <div class="mt-2 flex items-center gap-2 no-print">
                         <input type="text" placeholder="Agregar observación del funcionario..." value="${escapeHtml(note)}"
@@ -1667,27 +1901,24 @@
       const me = state.users[state.currentUserId];
       if (!me) return;
       const pObj = getPeriodObj(state.selectedPeriod);
-      const { total, done, verified, percent, verifiedPercent } = calculateStats(me, state.selectedPeriod);
-      const msg = `*Avance Cierre Escolar (${pObj.label})*\n👤 *Funcionario/a:* ${me.name || 'Sin nombre'}\n🎓 *Rol:* ${getFullRoleDisplay(me)} ${me.course ? '(' + me.course + ')' : ''}\n📊 *Declarado:* ${percent}% (${done}/${total})\n✅ *Validado por Gestión:* ${verifiedPercent}% (${verified}/${total})`;
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(msg)
-          .then(() => showToast("Resumen copiado al portapapeles.", "success"))
-          .catch(() => showToast("No se pudo copiar automáticamente.", "error"));
-      } else {
-        showToast("Tu navegador no permite copiado automático.", "error");
-      }
+      const { total, done, verified, percent, verifiedPercent, extendedTotal, extendedDone } = calculateStats(me, state.selectedPeriod);
+      const extLine = extendedTotal > 0 ? `\n⏳ *Plazo extendido:* ${extendedDone}/${extendedTotal}` : "";
+      const msg = `*Avance Cierre Escolar (${pObj.label}) — Colegio COALC*\n👤 *Funcionario/a:* ${me.name || 'Sin nombre'}\n🎓 *Rol:* ${getFullRoleDisplay(me)} ${me.course ? '(' + me.course + ')' : ''}\n📊 *Declarado:* ${percent}% (${done}/${total})\n✅ *Validado por Gestión:* ${verifiedPercent}% (${verified}/${total})${extLine}`;
+      navigator.clipboard.writeText(msg)
+        .then(() => showToast("Resumen copiado al portapapeles.", "success"))
+        .catch(() => showToast("No se pudo copiar automáticamente.", "error"));
     };
 
     // =========================================================================
-    // DASHBOARD, FOTOS ADMIN Y VALIDACIÓN DIRECTIVA
+    // MODO GESTIÓN, FOTOS, VALIDACIÓN Y DASHBOARD RANKING
     // =========================================================================
     window.toggleAdminMode = function() {
       if (state.isAdmin) return;
       const modal = document.getElementById("admin-modal");
       const input = document.getElementById("admin-password-input");
-      const errorEl = document.getElementById("admin-password-error");
+      const err = document.getElementById("admin-password-error");
       input.value = "";
-      errorEl.classList.add("hidden");
+      err.classList.add("hidden");
       modal.classList.remove("hidden");
       modal.classList.add("flex");
       setTimeout(() => input.focus(), 50);
@@ -1702,7 +1933,7 @@
     window.submitAdminLogin = function(event) {
       event.preventDefault();
       const input = document.getElementById("admin-password-input");
-      const errorEl = document.getElementById("admin-password-error");
+      const err = document.getElementById("admin-password-error");
       if (input.value === ADMIN_PASSWORD) {
         state.isAdmin = true;
         document.getElementById("admin-banner").classList.remove("hidden");
@@ -1711,16 +1942,14 @@
         renderDashboard();
         showToast("Modo Gestión activado.", "success");
       } else {
-        errorEl.classList.remove("hidden");
+        err.classList.remove("hidden");
         input.select();
       }
     };
 
     window.updateValidatorRole = function() {
       state.validatorRole = document.getElementById("validator-role-select").value;
-      if (state.modalUserId) {
-        document.getElementById("modal-current-validator").textContent = state.validatorRole;
-      }
+      if (state.modalUserId) document.getElementById("modal-current-validator").textContent = state.validatorRole;
     };
 
     window.logoutAdmin = function() {
@@ -1740,8 +1969,8 @@
     window.processAdminPhoto = function(event) {
       const file = event.target.files[0];
       if (!file || !state.adminTargetUserId) return;
-
       const targetId = state.adminTargetUserId;
+
       const reader = new FileReader();
       reader.onload = function(e) {
         const img = new Image();
@@ -1762,13 +1991,34 @@
           saveUserPatch(targetId, { photo: compressed });
           if (targetId === state.currentUserId) updateProfileHeader();
           renderDashboard();
-          showToast("Foto actualizada correctamente.", "success");
+          showToast("Foto actualizada.", "success");
         };
         img.src = e.target.result;
       };
       reader.readAsDataURL(file);
       event.target.value = "";
     };
+
+    async function deleteUserRecord(userId) {
+      if (!state.isAdmin) return;
+      const u = state.users[userId];
+      const name = (u && u.name) || userId;
+      if (!confirm(`¿Seguro que deseas eliminar la ficha de "${name}"? Esta acción no se puede deshacer.`)) return;
+
+      delete state.users[userId];
+      if (state.cloudEnabled && db) {
+        try {
+          await deleteDoc(doc(db, COLLECTION_NAME, userId));
+          showToast("Ficha eliminada.", "info");
+        } catch (err) {
+          console.error("Error eliminando documento:", err);
+          showToast("Error eliminando ficha.", "error");
+        }
+      } else {
+        localStorage.setItem("cartilla_cierre_2026_cloud_fallback", JSON.stringify({ users: state.users }));
+      }
+      renderDashboard();
+    }
 
     function setTaskValidation(userId, taskId, status) {
       if (!state.isAdmin) return;
@@ -1783,7 +2033,7 @@
       } else {
         const prevComment = (bucket.validations[taskId] && bucket.validations[taskId].comment) || "";
         bucket.validations[taskId] = {
-          status: status,
+          status,
           by: state.validatorRole,
           comment: prevComment,
           at: new Date().toISOString()
@@ -1803,12 +2053,7 @@
       if (!u) return;
       const bucket = ensureLocalPeriodBucket(u, state.selectedPeriod);
       if (!bucket.validations[taskId]) {
-        bucket.validations[taskId] = {
-          status: "rejected",
-          by: state.validatorRole,
-          comment: comment,
-          at: new Date().toISOString()
-        };
+        bucket.validations[taskId] = { status: "rejected", by: state.validatorRole, comment, at: new Date().toISOString() };
       } else {
         bucket.validations[taskId].comment = comment;
         bucket.validations[taskId].by = state.validatorRole;
@@ -1854,36 +2099,126 @@
       return true;
     }
 
+    function getAllActiveDashboardUsers() {
+      return Object.values(state.users).filter(u =>
+        u && (
+          u.name ||
+          u.identifier ||
+          Object.keys(u.completed || {}).length > 0 ||
+          Object.keys(getUserPeriodData(u, state.selectedPeriod).completed || {}).length > 0
+        )
+      );
+    }
+
+    function sortUsersByProgress(userList) {
+      return [...userList].sort((a, b) => {
+        const sa = calculateStats(a, state.selectedPeriod);
+        const sb = calculateStats(b, state.selectedPeriod);
+        if (sb.verifiedPercent !== sa.verifiedPercent) return sb.verifiedPercent - sa.verifiedPercent;
+        if (sb.percent !== sa.percent) return sb.percent - sa.percent;
+        if (sb.extendedDone !== sa.extendedDone) return sb.extendedDone - sa.extendedDone;
+        if (sb.done !== sa.done) return sb.done - sa.done;
+        return (a.name || "zzz").localeCompare(b.name || "zzz");
+      });
+    }
+
+    function getAchievementBadge(stats) {
+      const extTag = (stats.extendedTotal > 0 && stats.extendedDone === stats.extendedTotal)
+        ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800 border border-sky-200">+Ext. ✔</span>`
+        : "";
+      if (stats.verifiedPercent === 100 && stats.total > 0) {
+        return `<div class="flex items-center gap-1">${extTag}<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200">🏆 Cierre Validado</span></div>`;
+      }
+      if (stats.percent === 100 && stats.total > 0) {
+        return `<div class="flex items-center gap-1">${extTag}<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-100 text-indigo-800 border border-indigo-200">🚀 100% Declarado</span></div>`;
+      }
+      if (stats.percent >= 75) {
+        return `<div class="flex items-center gap-1">${extTag}<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800">⚡ Recta Final</span></div>`;
+      }
+      if (stats.percent > 0) {
+        return `<div class="flex items-center gap-1">${extTag}<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800">🌱 En Marcha</span></div>`;
+      }
+      return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 text-slate-500">Por iniciar</span>`;
+    }
+
     function renderDashboard() {
-      const allUsers = getActiveUsers();
+      const pObj = getPeriodObj(state.selectedPeriod);
+      const sub = document.getElementById("dash-period-subtitle");
+      if (sub) sub.textContent = `Periodo: ${pObj.label} · Ordenado automáticamente por mayor porcentaje de cumplimiento`;
+
+      const rawUsers = getAllActiveDashboardUsers();
+      const allSorted = sortUsersByProgress(rawUsers);
 
       let sumPct = 0;
       let sumVerPct = 0;
-      let fullyVerifiedCount = 0;
+      let fullyCompletedCount = 0;
       let rejectedUsersCount = 0;
 
-      const userStatsMap = new Map();
-      allUsers.forEach(u => {
-        const s = calculateStats(u);
-        userStatsMap.set(u.id, s);
+      const statsMap = new Map();
+      allSorted.forEach(u => {
+        const s = calculateStats(u, state.selectedPeriod);
+        statsMap.set(u.id, s);
         sumPct += s.percent;
         sumVerPct += s.verifiedPercent;
-        if (s.verifiedPercent === 100 && s.total > 0) fullyVerifiedCount++;
+        if ((s.percent === 100 || s.verifiedPercent === 100) && s.total > 0) fullyCompletedCount++;
         if (s.rejected > 0) rejectedUsersCount++;
       });
 
-      document.getElementById("dash-avg").textContent = (allUsers.length ? Math.round(sumPct / allUsers.length) : 0) + "%";
-      document.getElementById("dash-verified-avg").textContent = (allUsers.length ? Math.round(sumVerPct / allUsers.length) : 0) + "%";
-      document.getElementById("dash-completed-users").textContent = `${fullyVerifiedCount} / ${allUsers.length}`;
+      const avgDeclared = allSorted.length ? Math.round(sumPct / allSorted.length) : 0;
+      const avgVerified = allSorted.length ? Math.round(sumVerPct / allSorted.length) : 0;
+
+      document.getElementById("collective-goal-pct").textContent = avgDeclared + "%";
+      document.getElementById("collective-goal-bar").style.width = avgDeclared + "%";
+      const goalMsg = document.getElementById("collective-goal-msg");
+      if (avgDeclared === 100 && allSorted.length > 0) {
+        goalMsg.textContent = `🎉 ¡Meta institucional alcanzada! Todo el equipo completó su cartilla (${pObj.label}).`;
+      } else if (avgDeclared >= 75) {
+        goalMsg.textContent = "🔥 ¡Recta final como comunidad COALC! Ya superamos el 75% de avance global.";
+      } else {
+        goalMsg.textContent = `Llevamos ${fullyCompletedCount} de ${allSorted.length} funcionarios con el 100% de sus tareas regulares.`;
+      }
+
+      const topLeaders = allSorted.filter(u => statsMap.get(u.id).percent > 0).slice(0, 3);
+      const podiumSec = document.getElementById("podium-section");
+      const podiumGrid = document.getElementById("podium-grid");
+      if (topLeaders.length > 0) {
+        podiumSec.classList.remove("hidden");
+        const medals = ["🥇", "🥈", "🥉"];
+        podiumGrid.innerHTML = topLeaders.map((u, idx) => {
+          const st = statsMap.get(u.id);
+          const name = u.name || u.identifier || "Funcionario/a";
+          return `
+            <div class="bg-white rounded-xl p-2.5 border border-amber-200 flex items-center justify-between gap-2 shadow-2xs">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-lg shrink-0">${medals[idx]}</span>
+                <div class="min-w-0">
+                  <p class="text-xs font-bold text-slate-900 truncate">${escapeHtml(name)}</p>
+                  <p class="text-[10px] text-slate-500 truncate">${escapeHtml(u.course || getFullRoleDisplay(u))}</p>
+                </div>
+              </div>
+              <div class="text-right shrink-0">
+                <span class="text-xs font-extrabold text-indigo-700 block">${st.percent}%</span>
+                ${st.verifiedPercent > 0 ? `<span class="text-[10px] font-bold text-emerald-700 block">✔ ${st.verifiedPercent}%</span>` : ''}
+              </div>
+            </div>
+          `;
+        }).join("");
+      } else {
+        podiumSec.classList.add("hidden");
+      }
+
+      document.getElementById("dash-avg").textContent = avgDeclared + "%";
+      document.getElementById("dash-verified-avg").textContent = avgVerified + "%";
+      document.getElementById("dash-completed-users").textContent = `${fullyCompletedCount} / ${allSorted.length}`;
       document.getElementById("dash-rejected-users").textContent = rejectedUsersCount;
 
-      const filtered = allUsers.filter(u => {
+      const filtered = allSorted.filter(u => {
         if (state.dashFilter !== "all" && u.role !== state.dashFilter) return false;
-        const stats = userStatsMap.get(u.id);
-        if (!matchesStatusFilter(stats, state.dashStatusFilter)) return false;
+        const st = statsMap.get(u.id);
+        if (!matchesStatusFilter(st, state.dashStatusFilter)) return false;
         if (state.dashSearch) {
-          const haystack = `${u.name || ""} ${u.course || ""} ${getRoleLabel(u.role)}`.toLowerCase();
-          if (!haystack.includes(state.dashSearch)) return false;
+          const hay = `${u.name || ""} ${u.identifier || ""} ${u.course || ""} ${getFullRoleDisplay(u)}`.toLowerCase();
+          if (!hay.includes(state.dashSearch)) return false;
         }
         return true;
       });
@@ -1892,24 +2227,30 @@
       grid.innerHTML = "";
 
       if (filtered.length === 0) {
-        grid.innerHTML = `
-          <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">
-            No se encontraron funcionarios con los filtros actuales.
-          </div>
-        `;
+        grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">No se encontraron funcionarios con los filtros actuales.</div>`;
         return;
       }
 
-      filtered.forEach(u => {
-        const { total, done, verified, rejected, percent, verifiedPercent } = userStatsMap.get(u.id);
-        const displayName = u.name || "Funcionario/a sin nombre";
-        const initials = getInitials(displayName, "FN");
+      filtered.forEach((u, index) => {
+        const stats = statsMap.get(u.id);
+        const { total, done, verified, rejected, percent, verifiedPercent, extendedTotal, extendedDone } = stats;
+        const displayName = u.name || `Sin nombre (${u.identifier || u.id})`;
+        const initials = getInitials(u.name, "DC");
+        const isGoldCard = verifiedPercent === 100 && total > 0;
+        const rankNumber = index + 1;
         const safeUserId = escapeHtml(u.id);
 
         const card = document.createElement("div");
-        card.className = `bg-white rounded-2xl border ${rejected > 0 ? 'border-rose-300' : 'border-slate-200'} p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between`;
+        card.className = `bg-white rounded-2xl border ${isGoldCard ? 'border-emerald-400 ring-1 ring-emerald-200' : rejected > 0 ? 'border-rose-300' : 'border-slate-200'} p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between`;
         card.innerHTML = `
           <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-md ${rankNumber <= 3 && percent > 0 ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}">
+                #${rankNumber}
+              </span>
+              ${getAchievementBadge(stats)}
+            </div>
+
             <div class="flex items-center gap-3.5">
               <div class="w-14 h-14 rounded-xl bg-indigo-100 text-indigo-700 font-bold text-lg flex items-center justify-center overflow-hidden shrink-0 border border-indigo-200">
                 ${u.photo ? `<img src="${escapeHtml(u.photo)}" alt="${escapeHtml(displayName)}" class="w-full h-full object-cover" />` : `<span>${escapeHtml(initials)}</span>`}
@@ -1943,13 +2284,20 @@
                 <div class="h-full rounded-full bg-emerald-500 transition-all duration-500" style="width: ${verifiedPercent}%"></div>
               </div>
             </div>
+
+            ${extendedTotal > 0 ? `
+              <div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-sky-800 font-semibold">
+                <span>⏳ Plazo extendido</span>
+                <span>${extendedDone}/${extendedTotal}</span>
+              </div>
+            ` : ''}
           </div>
 
           <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
             <button type="button" data-open-audit="${safeUserId}" class="text-xs font-bold text-indigo-700 hover:text-indigo-900">
               ${state.isAdmin ? '✔ Revisar y Validar →' : 'Ver detalle →'}
             </button>
-            <div class="flex items-center gap-1.5">
+            <div class="flex items-center gap-1">
               <button type="button" data-open-history="${safeUserId}" title="Historial semestral" class="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold">
                 📜
               </button>
@@ -1957,11 +2305,14 @@
                 📄 PDF
               </button>
               ${state.isAdmin ? `
-                <button type="button" data-open-user-tpl="${safeUserId}" class="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold">
-                  ✏️ Plantilla
+                <button type="button" data-open-user-tpl="${safeUserId}" title="Personalizar plantilla de este funcionario" class="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold">
+                  ✏️
                 </button>
-                <button type="button" data-upload-photo="${safeUserId}" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold">
+                <button type="button" data-upload-photo="${safeUserId}" title="Subir foto" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold">
                   📷
+                </button>
+                <button type="button" data-delete-user="${safeUserId}" title="Eliminar ficha" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold">
+                  🗑️
                 </button>
               ` : ''}
             </div>
@@ -1977,13 +2328,13 @@
       if (!u) return;
 
       const body = document.getElementById("modal-body");
-      const prevScrollTop = preserveScroll ? body.scrollTop : 0;
-
+      const prevScroll = preserveScroll ? body.scrollTop : 0;
       state.lastRenderedModalSignature = getUserSignature(u);
+
       const { tasks } = calculateStats(u, state.selectedPeriod);
       const pd = getUserPeriodData(u, state.selectedPeriod);
       const pObj = getPeriodObj(state.selectedPeriod);
-      document.getElementById("modal-user-name").textContent = `${u.name || "Funcionario/a sin nombre"} (${pObj.label})`;
+      document.getElementById("modal-user-name").textContent = `${u.name || `Sin nombre (${u.identifier || u.id})`} (${pObj.label})`;
       document.getElementById("modal-user-meta").textContent = `${getFullRoleDisplay(u)} · ${u.course || "Sin curso"}`;
 
       const hint = document.getElementById("modal-validator-hint");
@@ -2004,6 +2355,7 @@
         let cardBg = "bg-slate-50 border-slate-200";
         if (val && val.status === "approved") cardBg = "bg-emerald-50/70 border-emerald-300";
         else if (val && val.status === "rejected") cardBg = "bg-rose-50/70 border-rose-300";
+        else if (t.extended) cardBg = "bg-sky-50/50 border-sky-200";
         else if (isDone) cardBg = "bg-indigo-50/40 border-indigo-200";
 
         return `
@@ -2014,11 +2366,14 @@
                   ${isDone ? 'Declarado ✔' : 'Pendiente'}
                 </span>
                 <div>
-                  <p class="text-xs font-semibold text-slate-900">${escapeHtml(t.text)}</p>
+                  <p class="text-xs font-semibold text-slate-900">
+                    ${escapeHtml(t.text)}
+                    ${t.extended ? `<span class="ml-1 inline-block px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[10px] font-bold">⏳ Plazo extendido</span>` : ''}
+                  </p>
                   ${note ? `<p class="text-[11px] text-slate-600 mt-1">💬 Funcionario: <em>"${escapeHtml(note)}"</em></p>` : ''}
                   ${val ? `
                     <p class="text-[11px] font-bold mt-1 ${val.status === 'approved' ? 'text-emerald-700' : 'text-rose-700'}">
-                      ${val.status === 'approved' ? '✔ Confirmado conforme' : '✖ No cumple / Observado'} por ${escapeHtml(val.by || 'Gestión')}
+                      ${val.status === 'approved' ? '✔ Confirmado conforme' : '✖ No cumple / Observado'} por ${escapeHtml(val.by || "Gestión")}
                       ${val.comment ? ` — "${escapeHtml(val.comment)}"` : ''}
                     </p>
                   ` : ''}
@@ -2054,7 +2409,7 @@
       const modal = document.getElementById("audit-modal");
       modal.classList.remove("hidden");
       modal.classList.add("flex");
-      body.scrollTop = prevScrollTop;
+      body.scrollTop = prevScroll;
     }
 
     window.closeAuditModal = function() {
@@ -2066,209 +2421,15 @@
     };
 
     // =========================================================================
-    // EDITOR DE PLANTILLAS POR ROL (config_institucional) — SOLO ADMIN
-    // =========================================================================
-    function markTemplateDirty(dirty) {
-      state.templateDirty = dirty;
-      const badge = document.getElementById("tpl-dirty-badge");
-      if (badge) badge.classList.toggle("hidden", !dirty);
-    }
-
-    window.openRoleTemplateModal = function() {
-      if (!state.isAdmin) return;
-      state.templateDraft = state.masterTasks.map(t => ({ ...t, roles: [...t.roles] }));
-      markTemplateDirty(false);
-      refreshCategoriesDatalist();
-      selectTemplateRole(state.selectedTemplateRole || "jefe");
-      const modal = document.getElementById("role-template-modal");
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
-    };
-
-    window.closeRoleTemplateModal = function() {
-      if (state.templateDirty && !window.confirm("Tienes cambios sin guardar en la plantilla. ¿Cerrar sin guardar?")) {
-        return;
-      }
-      markTemplateDirty(false);
-      const modal = document.getElementById("role-template-modal");
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
-    };
-
-    window.selectTemplateRole = function(role) {
-      state.selectedTemplateRole = role;
-      document.querySelectorAll(".tpl-role-btn").forEach(btn => {
-        btn.className = btn.dataset.tplRole === role
-          ? "tpl-role-btn px-3 py-1 rounded-full text-xs font-semibold bg-indigo-600 text-white"
-          : "tpl-role-btn px-3 py-1 rounded-full text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-100";
-      });
-      const areaSel = document.getElementById("tpl-new-asist-area");
-      if (areaSel) areaSel.classList.toggle("hidden", role !== "asistente");
-      renderRoleTemplateModal();
-    };
-
-    function renderRoleTemplateModal() {
-      const role = state.selectedTemplateRole;
-      const body = document.getElementById("role-template-body");
-      const roleTasks = state.templateDraft.filter(t => t.roles.includes(role));
-
-      if (roleTasks.length === 0) {
-        body.innerHTML = `<p class="text-xs text-slate-500 text-center py-6">No hay tareas asignadas a ${escapeHtml(getRoleLabel(role))}. Agrega una abajo.</p>`;
-        return;
-      }
-
-      const groups = {};
-      roleTasks.forEach(t => {
-        if (!groups[t.cat]) groups[t.cat] = [];
-        groups[t.cat].push(t);
-      });
-
-      const roleShort = [
-        { key: "jefe", label: "Prof. Jefe" },
-        { key: "asignatura", label: "Asignatura" },
-        { key: "pie", label: "PIE" },
-        { key: "asistente", label: "Asistente" }
-      ];
-
-      body.innerHTML = Object.keys(groups).map(cat => `
-        <div class="rounded-xl border border-slate-200 overflow-hidden">
-          <div class="bg-slate-50 px-3.5 py-2 border-b border-slate-200 text-xs font-bold text-slate-700">
-            ${escapeHtml(cat)}
-          </div>
-          <div class="divide-y divide-slate-100">
-            ${groups[cat].map(t => {
-              const safeId = escapeHtml(t.id);
-              return `
-                <div class="p-3 space-y-2 bg-white">
-                  <div class="flex items-center gap-2">
-                    <input type="text" value="${escapeHtml(t.text)}" data-tpl-text-id="${safeId}"
-                      class="flex-1 text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 focus:border-indigo-500 outline-none" />
-                    <button type="button" data-tpl-delete-id="${safeId}" title="Quitar tarea de la plantilla"
-                      class="px-2 py-1 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 shrink-0">
-                      Eliminar
-                    </button>
-                  </div>
-                  <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
-                    <div class="flex flex-wrap items-center gap-3">
-                      <span class="font-semibold text-slate-400">Aplica a:</span>
-                      ${roleShort.map(r => `
-                        <label class="inline-flex items-center gap-1 cursor-pointer">
-                          <input type="checkbox" data-tpl-task-id="${safeId}" data-tpl-role-toggle="${r.key}" ${t.roles.includes(r.key) ? "checked" : ""}
-                            class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
-                          <span>${r.label}</span>
-                        </label>
-                      `).join("")}
-                    </div>
-                    ${role === "asistente" ? `
-                      <select data-tpl-asist-area-id="${safeId}" class="px-2 py-0.5 rounded border border-indigo-200 bg-indigo-50/40 text-[11px] font-medium text-indigo-900 outline-none">
-                        <option value="all" ${!t.assistantArea ? "selected" : ""}>Área: Todas</option>
-                        <option value="inspector" ${t.assistantArea === "inspector" ? "selected" : ""}>Inspectoría y Patio</option>
-                        <option value="cra" ${t.assistantArea === "cra" ? "selected" : ""}>Biblioteca CRA</option>
-                        <option value="convivencia" ${t.assistantArea === "convivencia" ? "selected" : ""}>Convivencia / Psicosocial</option>
-                        <option value="aula" ${t.assistantArea === "aula" ? "selected" : ""}>Asist. Aula / Párvulos</option>
-                        <option value="administracion" ${t.assistantArea === "administracion" ? "selected" : ""}>Administración / TI</option>
-                      </select>
-                    ` : ''}
-                  </div>
-                </div>
-              `;
-            }).join("")}
-          </div>
-        </div>
-      `).join("");
-    }
-
-    window.addRoleTemplateTask = function() {
-      if (!state.isAdmin) return;
-      const catInput = document.getElementById("tpl-new-cat");
-      const textInput = document.getElementById("tpl-new-text");
-      const cat = catInput.value.trim() || "5. Cierre Administrativo y Pastoral Institucional";
-      const text = textInput.value.trim();
-      if (!text) {
-        showToast("Escribe el texto de la tarea antes de agregar.", "error");
-        textInput.focus();
-        return;
-      }
-      const areaVal = document.getElementById("tpl-new-asist-area")?.value || "all";
-      const newTask = {
-        id: "tpl_" + Date.now(),
-        cat,
-        text,
-        roles: [state.selectedTemplateRole]
-      };
-      if (state.selectedTemplateRole === "asistente" && areaVal !== "all") {
-        newTask.assistantArea = areaVal;
-      }
-      state.templateDraft.push(newTask);
-      textInput.value = "";
-      markTemplateDirty(true);
-      renderRoleTemplateModal();
-    };
-
-    window.resetDefaultTemplate = function() {
-      if (!state.isAdmin) return;
-      if (!window.confirm("¿Restaurar la plantilla original predeterminada? Deberás pulsar 'Guardar plantilla' para aplicarla en la nube.")) return;
-      state.templateDraft = MASTER_TASKS.map(t => ({ ...t, roles: [...t.roles] }));
-      markTemplateDirty(true);
-      renderRoleTemplateModal();
-    };
-
-    window.saveRoleTemplateToCloud = async function() {
-      if (!state.isAdmin) return;
-      const cleaned = state.templateDraft
-        .map(t => ({ ...t, text: t.text.trim(), cat: t.cat.trim() }))
-        .filter(t => t.text && t.cat && t.roles.length > 0);
-
-      if (cleaned.length === 0) {
-        showToast("La plantilla debe contener al menos una tarea con un rol asignado.", "error");
-        return;
-      }
-
-      applyTemplateTasks(cleaned);
-
-      if (state.cloudEnabled && db) {
-        try {
-          await setDoc(
-            doc(db, CONFIG_COLLECTION, TEMPLATE_DOC_ID),
-            {
-              tasks: state.masterTasks,
-              updatedAt: new Date().toISOString(),
-              updatedBy: state.validatorRole
-            },
-            { merge: true }
-          );
-          markTemplateDirty(false);
-          showToast("Plantilla por rol guardada en la nube.", "success");
-        } catch (err) {
-          console.error("Error guardando plantilla en config_institucional:", err);
-          showToast("Error al guardar la plantilla en Firestore.", "error");
-          return;
-        }
-      } else {
-        try {
-          localStorage.setItem(LOCAL_TEMPLATE_KEY, JSON.stringify(state.masterTasks));
-          markTemplateDirty(false);
-          showToast("Plantilla guardada en modo local.", "success");
-        } catch (e) {
-          console.error(e);
-        }
-      }
-
-      renderAll(true);
-      renderDashboard();
-    };
-
-    // =========================================================================
-    // EDITOR DE PLANTILLA INDIVIDUAL POR FUNCIONARIO — SOLO ADMIN
+    // PERSONALIZACIÓN DE PLANTILLA INDIVIDUAL POR FUNCIONARIO (SOLO ADMIN)
     // =========================================================================
     function openUserTemplateModal(userId) {
       if (!state.isAdmin) return;
       const u = state.users[userId];
       if (!u) return;
       state.userTemplateTargetId = userId;
-      refreshCategoriesDatalist();
-      document.getElementById("user-tpl-name").textContent = `Plantilla de ${u.name || "Funcionario/a sin nombre"}`;
-      document.getElementById("user-tpl-meta").textContent = `${getRoleLabel(u.role)} · ${u.course || "Sin curso"}`;
+      document.getElementById("user-tpl-name").textContent = `Plantilla de ${u.name || u.identifier || "Funcionario/a"}`;
+      document.getElementById("user-tpl-meta").textContent = `${getFullRoleDisplay(u)} · ${u.course || "Sin curso"}`;
       renderUserTemplateModal();
       const modal = document.getElementById("user-template-modal");
       modal.classList.remove("hidden");
@@ -2319,7 +2480,6 @@
                   </div>
                 `;
               }
-
               return `
                 <div class="p-3 space-y-2 ${t.isHidden ? 'bg-slate-100/80 opacity-75' : 'bg-white'}">
                   <div class="flex flex-col sm:flex-row sm:items-center gap-2">
@@ -2401,9 +2561,8 @@
       const u = state.users[userId];
       if (!u) return;
 
-      const catInput = document.getElementById("user-tpl-new-cat");
+      const cat = document.getElementById("user-tpl-new-cat").value.trim() || "5. Cierre Administrativo y Pastoral Institucional";
       const textInput = document.getElementById("user-tpl-new-text");
-      const cat = catInput.value.trim() || "5. Cierre Administrativo y Pastoral Institucional";
       const text = textInput.value.trim();
       if (!text) {
         showToast("Escribe la descripción de la tarea.", "error");
@@ -2412,12 +2571,7 @@
       }
 
       if (!u.customTasks) u.customTasks = [];
-      u.customTasks.push({
-        id: "custom_" + Date.now(),
-        cat,
-        text,
-        roles: [u.role]
-      });
+      u.customTasks.push({ id: "custom_" + Date.now(), cat, text, roles: [u.role], extended: false });
       textInput.value = "";
       saveUserPatch(userId, { customTasks: u.customTasks });
       renderUserTemplateModal();
@@ -2444,7 +2598,7 @@
       if (!state.isAdmin) return;
       const u = state.users[userId];
       if (!u) return;
-      if (!window.confirm("¿Eliminar esta tarea exclusiva del funcionario?")) return;
+      if (!confirm("¿Eliminar esta tarea exclusiva del funcionario?")) return;
       u.customTasks = (u.customTasks || []).filter(t => t.id !== taskId);
       if (u.completed) delete u.completed[taskId];
       if (u.notes) delete u.notes[taskId];
@@ -2461,85 +2615,16 @@
       showToast("Tarea exclusiva eliminada.", "info");
     }
 
-    window.openResumeModal = function() {
-      const input = document.getElementById("resume-search-input");
-      if (input) input.value = "";
-      renderResumeList();
-      const modal = document.getElementById("resume-modal");
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
-      setTimeout(() => { if (input) input.focus(); }, 50);
-    };
-
-    window.closeResumeModal = function() {
-      const modal = document.getElementById("resume-modal");
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
-    };
-
-    window.renderResumeList = function() {
-      const body = document.getElementById("resume-list-body");
-      const query = String(document.getElementById("resume-search-input")?.value || "").trim().toLowerCase();
-      const candidates = Object.values(state.users)
-        .filter(u => u && String(u.name || "").trim().length > 0)
-        .filter(u => {
-          if (!query) return true;
-          return `${u.name || ""} ${u.course || ""} ${getRoleLabel(u.role)}`.toLowerCase().includes(query);
-        })
-        .sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "es"));
-
-      if (candidates.length === 0) {
-        body.innerHTML = `<p class="text-xs text-slate-500 text-center py-6">No se encontraron cartillas registradas con ese criterio.</p>`;
-        return;
-      }
-
-      body.innerHTML = candidates.map(u => {
-        const s = calculateStats(u);
-        const isCurrent = u.id === state.currentUserId;
-        const safeUid = escapeHtml(u.id);
-        return `
-          <div class="p-3 rounded-xl border ${isCurrent ? 'border-indigo-300 bg-indigo-50/50' : 'border-slate-200 bg-white'} flex items-center justify-between gap-3">
-            <div class="min-w-0">
-              <p class="text-xs font-bold text-slate-900 truncate">${escapeHtml(u.name)}</p>
-              <p class="text-[11px] text-indigo-600 truncate">${escapeHtml(getRoleLabel(u.role))}${u.course ? ' · ' + escapeHtml(u.course) : ''}</p>
-              <p class="text-[11px] text-slate-500">Declarado: ${s.percent}% (${s.done}/${s.total}) · Validado: ${s.verifiedPercent}%</p>
-            </div>
-            ${isCurrent
-              ? `<span class="px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-700 text-[11px] font-bold shrink-0">Activa</span>`
-              : `<button type="button" data-resume-uid="${safeUid}" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shrink-0 transition">Cargar</button>`
-            }
-          </div>
-        `;
-      }).join("");
-    };
-
-    function selectExistingProfile(targetUid) {
-      if (!targetUid || !state.users[targetUid]) return;
-      flushProfileSave();
-      state.currentUserId = targetUid;
-      try {
-        localStorage.setItem(LINKED_USER_KEY, targetUid);
-      } catch (e) {
-        console.error("No se pudo guardar sesión vinculada:", e);
-      }
-      syncInputsFromUser();
-      renderAll(true);
-      closeResumeModal();
-      showToast(`Cartilla de ${state.users[targetUid].name || "funcionario"} cargada.`, "success");
-    }
-
     // =========================================================================
-    // HISTORIAL DE CUMPLIMIENTO, GESTIÓN DE SEMESTRES Y RESUMEN PDF
+    // HISTORIAL DE CUMPLIMIENTO, SEMESTRES Y RESUMEN PDF EJECUTIVO
     // =========================================================================
     function getUserHistoryRows(user) {
       const periodIds = new Set(state.periods.map(p => p.id));
-      if (user && user.periodData) {
-        Object.keys(user.periodData).forEach(pid => periodIds.add(pid));
-      }
+      if (user && user.periodData) Object.keys(user.periodData).forEach(pid => periodIds.add(pid));
       return Array.from(periodIds).map(pid => {
         const pObj = getPeriodObj(pid);
         const s = calculateStats(user, pid);
-        const hasActivity = s.done > 0 || s.verified > 0 || s.rejected > 0;
+        const hasActivity = s.done > 0 || s.verified > 0 || s.rejected > 0 || s.extendedDone > 0;
         return { periodId: pid, label: pObj.label, ...s, hasActivity };
       });
     }
@@ -2547,7 +2632,7 @@
     window.openHistoryModal = function(userId = state.currentUserId) {
       const u = state.users[userId];
       if (!u) return;
-      document.getElementById("history-modal-title").textContent = `Historial de Cumplimiento — ${u.name || "Funcionario/a sin nombre"}`;
+      document.getElementById("history-modal-title").textContent = `Historial — ${u.name || u.identifier || "Funcionario/a"}`;
       document.getElementById("history-modal-meta").textContent = `${getFullRoleDisplay(u)} · ${u.course || "Sin curso"}`;
 
       const rows = getUserHistoryRows(u);
@@ -2557,20 +2642,15 @@
 
       document.getElementById("history-modal-avg").textContent = activeRows.length
         ? `Promedio histórico (${activeRows.length} semestre${activeRows.length > 1 ? "s" : ""}): ${avgDecl}% Declarado · ${avgVal}% Validado`
-        : "Aún sin registros históricos en otros semestres.";
+        : "Sin registros históricos aún.";
 
       const body = document.getElementById("history-modal-body");
       body.innerHTML = rows.map(r => {
         let statusPill = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-500">Sin registro</span>`;
-        if (r.verifiedPercent === 100 && r.total > 0) {
-          statusPill = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">✔ Validado 100%</span>`;
-        } else if (r.rejected > 0) {
-          statusPill = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800">${r.rejected} reparo(s)</span>`;
-        } else if (r.percent === 100 && r.total > 0) {
-          statusPill = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800">Declarado 100%</span>`;
-        } else if (r.hasActivity) {
-          statusPill = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">En proceso</span>`;
-        }
+        if (r.verifiedPercent === 100 && r.total > 0) statusPill = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">🏆 Validado 100%</span>`;
+        else if (r.rejected > 0) statusPill = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800">${r.rejected} reparo(s)</span>`;
+        else if (r.percent === 100 && r.total > 0) statusPill = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800">Declarado 100%</span>`;
+        else if (r.hasActivity) statusPill = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">En proceso</span>`;
 
         const isSelected = r.periodId === state.selectedPeriod;
         return `
@@ -2583,7 +2663,8 @@
               </div>
               <p class="text-xs text-slate-600">
                 Declarado: <strong>${r.percent}%</strong> (${r.done}/${r.total}) ·
-                Validado Gestión: <strong class="text-emerald-700">${r.verifiedPercent}%</strong> (${r.verified}/${r.total})
+                Validado: <strong class="text-emerald-700">${r.verifiedPercent}%</strong> (${r.verified}/${r.total})
+                ${r.extendedTotal > 0 ? ` · Ext.: ${r.extendedDone}/${r.extendedTotal}` : ''}
               </p>
             </div>
             <button type="button" data-jump-period="${escapeHtml(r.periodId)}"
@@ -2642,18 +2723,14 @@
     async function savePeriodsConfigToCloud() {
       if (state.cloudEnabled && db) {
         try {
-          await setDoc(
-            doc(db, CONFIG_COLLECTION, TEMPLATE_DOC_ID),
-            {
-              periods: state.periods,
-              activePeriod: state.activePeriod,
-              updatedAt: new Date().toISOString()
-            },
-            { merge: true }
-          );
+          await setDoc(doc(db, CONFIG_COLLECTION, "plantillas"), {
+            periods: state.periods,
+            activePeriod: state.activePeriod,
+            updatedAt: new Date().toISOString()
+          }, { merge: true });
         } catch (err) {
           console.error("Error guardando semestres:", err);
-          showToast("Error guardando semestres en la nube.", "error");
+          showToast("Error guardando semestres en Firestore.", "error");
         }
       }
       renderPeriodSelector();
@@ -2665,7 +2742,7 @@
       const year = String(document.getElementById("new-period-year").value || "").trim();
       const sem = document.getElementById("new-period-sem").value;
       const dateVal = document.getElementById("new-period-deadline").value;
-      if (!year || !/^\d{4}$/.test(year)) {
+      if (!/^\d{4}$/.test(year)) {
         showToast("Ingresa un año válido de 4 dígitos.", "error");
         return;
       }
@@ -2679,7 +2756,7 @@
       state.periods.push({ id, label, deadline });
       await savePeriodsConfigToCloud();
       renderPeriodsModal();
-      showToast(`Semestre ${label} creado correctamente.`, "success");
+      showToast(`Semestre ${label} creado.`, "success");
     };
 
     async function setActivePeriod(periodId) {
@@ -2689,9 +2766,9 @@
       state.userPickedPeriod = false;
       await savePeriodsConfigToCloud();
       renderPeriodsModal();
-      renderAll(true);
+      if (state.currentUserId) renderAll(true);
       renderDashboard();
-      showToast(`Semestre activo cambiado a ${getPeriodObj(periodId).label}.`, "success");
+      showToast(`Semestre activo: ${getPeriodObj(periodId).label}.`, "success");
     }
 
     window.printCurrentUserPDF = function() {
@@ -2699,9 +2776,7 @@
     };
 
     window.printModalUserPDF = function() {
-      if (state.modalUserId) {
-        printUserSummaryPDF(state.modalUserId, state.selectedPeriod);
-      }
+      if (state.modalUserId) printUserSummaryPDF(state.modalUserId, state.selectedPeriod);
     };
 
     function printUserSummaryPDF(userId, periodId = state.selectedPeriod) {
@@ -2748,12 +2823,15 @@
       const sheet = document.getElementById("pdf-summary-sheet");
       sheet.innerHTML = `
         <div class="border-b-2 border-slate-900 pb-4 mb-5 flex items-center justify-between gap-4">
-          <div>
-            <p class="text-xs uppercase tracking-wider font-bold text-indigo-700">Colegio Adventista · COALC</p>
-            <h1 class="text-xl font-extrabold text-slate-900">Resumen Ejecutivo de Cumplimiento Escolar</h1>
-            <p class="text-xs text-slate-600 mt-0.5">Periodo: <strong>${escapeHtml(pObj.label)}</strong> · Emitido el ${escapeHtml(emittedAt)}</p>
+          <div class="flex items-center gap-3">
+            ${state.schoolLogo ? `<img src="${escapeHtml(state.schoolLogo)}" alt="Logo COALC" class="w-14 h-14 rounded-lg object-cover border border-slate-200" />` : ''}
+            <div>
+              <p class="text-xs uppercase tracking-wider font-bold text-indigo-700">Colegio COALC — Más que enseñanza</p>
+              <h1 class="text-xl font-extrabold text-slate-900">Resumen Ejecutivo de Cumplimiento Escolar</h1>
+              <p class="text-xs text-slate-600 mt-0.5">Periodo: <strong>${escapeHtml(pObj.label)}</strong> · Emitido el ${escapeHtml(emittedAt)}</p>
+            </div>
           </div>
-          <div class="text-right">
+          <div class="text-right shrink-0">
             <span class="inline-block px-3 py-1 rounded-full text-xs font-bold ${stats.verifiedPercent === 100 && stats.total > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-indigo-100 text-indigo-800'}">
               ${stats.verifiedPercent === 100 && stats.total > 0 ? 'VALIDADO 100%' : `AVANCE ${stats.percent}%`}
             </span>
@@ -2762,10 +2840,10 @@
 
         <div class="flex items-center gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200 mb-5">
           <div class="w-16 h-16 rounded-xl bg-indigo-100 text-indigo-700 font-bold text-xl flex items-center justify-center overflow-hidden shrink-0 border border-indigo-200">
-            ${u.photo ? `<img src="${escapeHtml(u.photo)}" class="w-full h-full object-cover" />` : `<span>${escapeHtml(getInitials(u.name, "FN"))}</span>`}
+            ${u.photo ? `<img src="${escapeHtml(u.photo)}" class="w-full h-full object-cover" />` : `<span>${escapeHtml(getInitials(u.name, "DC"))}</span>`}
           </div>
           <div class="flex-1 text-xs space-y-1">
-            <p class="text-base font-extrabold text-slate-900">${escapeHtml(u.name || "Funcionario/a sin nombre")}</p>
+            <p class="text-base font-extrabold text-slate-900">${escapeHtml(u.name || u.identifier || "Funcionario/a sin nombre")}</p>
             <p class="font-semibold text-indigo-700">${escapeHtml(getFullRoleDisplay(u))}</p>
             <p class="text-slate-600">Curso / Asignatura / Área: <strong>${escapeHtml(u.course || "No especificado")}</strong></p>
           </div>
@@ -2775,17 +2853,17 @@
           <div class="p-3 rounded-xl border border-slate-200 bg-slate-50">
             <p class="text-[11px] font-semibold text-slate-500">Avance Declarado</p>
             <p class="text-xl font-extrabold text-indigo-700">${stats.percent}%</p>
-            <p class="text-[11px] text-slate-500">${stats.done} de ${stats.total} tareas</p>
+            <p class="text-[11px] text-slate-500">${stats.done} de ${stats.total} regulares</p>
           </div>
           <div class="p-3 rounded-xl border border-emerald-200 bg-emerald-50">
             <p class="text-[11px] font-semibold text-emerald-800">Validado Gestión</p>
             <p class="text-xl font-extrabold text-emerald-700">${stats.verifiedPercent}%</p>
-            <p class="text-[11px] text-emerald-700">${stats.verified} de ${stats.total} tareas</p>
+            <p class="text-[11px] text-emerald-700">${stats.verified} de ${stats.total} regulares</p>
           </div>
           <div class="p-3 rounded-xl border border-amber-200 bg-amber-50">
             <p class="text-[11px] font-semibold text-amber-800">Pendientes</p>
             <p class="text-xl font-extrabold text-amber-700">${pendingCount}</p>
-            <p class="text-[11px] text-amber-700">Sin declarar</p>
+            <p class="text-[11px] text-amber-700">${stats.extendedTotal > 0 ? `Ext: ${stats.extendedDone}/${stats.extendedTotal}` : 'Sin declarar'}</p>
           </div>
           <div class="p-3 rounded-xl border border-rose-200 bg-rose-50">
             <p class="text-[11px] font-semibold text-rose-700">Con Reparos</p>
@@ -2816,7 +2894,9 @@
                 const val = pd.validations && pd.validations[t.id];
                 const tag = val && val.status === "rejected"
                   ? `<strong class="text-rose-700">[Observado por ${escapeHtml(val.by || "Gestión")}${val.comment ? ": " + escapeHtml(val.comment) : ""}]</strong>`
-                  : `<strong class="text-amber-700">[Pendiente]</strong>`;
+                  : t.extended
+                    ? `<strong class="text-sky-700">[Plazo extendido]</strong>`
+                    : `<strong class="text-amber-700">[Pendiente]</strong>`;
                 return `<li class="p-2 rounded border border-slate-200">${tag} ${escapeHtml(t.text)}</li>`;
               }).join("")}
             </ul>`
@@ -2868,11 +2948,12 @@
       setTimeout(cleanup, 1500);
     }
 
+    // =========================================================================
+    // EXPORTAR EXCEL (CSV CON BOM UTF-8 Y ESCAPE SEGURO)
+    // =========================================================================
     function escapeCsvCell(value) {
       let str = String(value ?? "").replace(/\r?\n/g, " ");
-      if (/^[=+\-@]/.test(str)) {
-        str = "'" + str;
-      }
+      if (/^[=+\-@]/.test(str)) str = "'" + str;
       if (str.includes(";") || str.includes('"') || str.includes("\n")) {
         return '"' + str.replace(/"/g, '""') + '"';
       }
@@ -2881,30 +2962,33 @@
 
     window.exportCSV = function() {
       const pObj = getPeriodObj(state.selectedPeriod);
-      const headers = ["Periodo", "Nombre", "Estamento", "Curso/Area", "Declaradas", "Validadas_Gestion", "Con_Reparos", "Total_Tareas", "%_Declarado", "%_Validado"];
-      const rows = [headers];
-      getActiveUsers().forEach(u => {
+      const sorted = sortUsersByProgress(getAllActiveDashboardUsers());
+      const rows = [["Periodo", "Posicion", "RUT_o_Correo", "Nombre", "Estamento", "Curso/Area", "Regulares_Declaradas", "Regulares_Validadas", "Total_Regulares", "%_Declarado", "%_Validado", "Plazo_Ext_Declaradas", "Plazo_Ext_Total", "Con_Reparos"]];
+      sorted.forEach((u, i) => {
         const s = calculateStats(u, state.selectedPeriod);
         rows.push([
           pObj.label,
+          i + 1,
+          u.identifier || u.id,
           u.name || "Sin nombre",
           getFullRoleDisplay(u),
           u.course || "",
           s.done,
           s.verified,
-          s.rejected,
           s.total,
           s.percent + "%",
-          s.verifiedPercent + "%"
+          s.verifiedPercent + "%",
+          s.extendedDone,
+          s.extendedTotal,
+          s.rejected
         ]);
       });
-
       const csvBody = "\uFEFF" + rows.map(row => row.map(escapeCsvCell).join(";")).join("\r\n");
       const blob = new Blob([csvBody], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `Consolidado_Validacion_Cierre_${state.selectedPeriod}.csv`;
+      link.download = `Ranking_Consolidado_COALC_${state.selectedPeriod}.csv`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);

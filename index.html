@@ -89,6 +89,11 @@
         </p>
       </div>
 
+      <!-- AVISO ACCESO CERRADO EN LOGIN -->
+      <div id="login-closed-banner" class="hidden p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 font-semibold text-center">
+        🔒 El acceso a las cartillas se encuentra temporalmente cerrado por el Equipo de Gestión.
+      </div>
+
       <form onsubmit="handleUserLogin(event)" class="space-y-4">
         <div>
           <label for="login-identifier" class="block text-xs font-bold text-slate-600 uppercase mb-1.5">RUT o Correo Institucional</label>
@@ -112,6 +117,15 @@
 
     <!-- ==================== VISTA 1: MI CARTILLA ==================== -->
     <section id="view-cartilla" class="hidden space-y-6">
+
+      <!-- BANNER CARTILLAS CERRADAS (SOLO LECTURA PARA FUNCIONARIOS) -->
+      <div id="cartilla-closed-banner" class="hidden bg-rose-50 border border-rose-300 text-rose-900 rounded-2xl p-4 flex items-center gap-3 text-xs sm:text-sm no-print">
+        <span class="text-xl shrink-0">🔒</span>
+        <div>
+          <p class="font-bold">Edición de cartillas cerrada por el Equipo de Gestión</p>
+          <p class="text-xs text-rose-700">Puedes revisar tu avance, descargar tu Resumen PDF o consultar tu historial, pero no modificar tareas hasta que se reabra el acceso.</p>
+        </div>
+      </div>
 
       <!-- BANNER CELEBRACIÓN AL 100% -->
       <div id="celebration-banner" class="hidden bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-2xl p-4 sm:p-5 shadow-md flex flex-wrap items-center justify-between gap-3 no-print">
@@ -281,7 +295,10 @@
               📋 Editar Plantillas
             </button>
             <button type="button" onclick="openPeriodsModal()" class="px-2.5 py-1 rounded-lg bg-indigo-800 hover:bg-indigo-900 text-white font-semibold transition flex items-center gap-1">
-              📅 Semestres / Años
+              📅 Semestres / Fechas
+            </button>
+            <button type="button" id="btn-toggle-access" onclick="toggleCartillasAccess()" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold transition flex items-center gap-1">
+              🔓 Acceso Abierto
             </button>
           </div>
           <button type="button" onclick="logoutAdmin()" class="underline font-semibold hover:text-indigo-700">Salir de Modo Gestión</button>
@@ -699,6 +716,7 @@
       activePeriod: DEFAULT_PERIOD_ID,
       selectedPeriod: DEFAULT_PERIOD_ID,
       userPickedPeriod: false,
+      accessOpen: true,
       users: {},
       masterTasks: JSON.parse(JSON.stringify(DEFAULT_MASTER_TASKS)),
       draftTasks: [],
@@ -962,11 +980,16 @@
               state.selectedPeriod = data.activePeriod;
             }
           }
+          if (typeof data.accessOpen === "boolean") {
+            state.accessOpen = data.accessOpen;
+          }
+          updateAccessControlUI();
           renderPeriodSelector();
           updateCountdown();
           if (state.currentUserId) renderAll(true);
           if (!document.getElementById("view-dashboard").classList.contains("hidden")) renderDashboard();
           if (state.modalUserId) openAuditModal(state.modalUserId, true);
+          if (!document.getElementById("periods-modal").classList.contains("hidden")) renderPeriodsModal();
         }
       }, (err) => console.error("Error plantillas:", err));
     }
@@ -1068,6 +1091,10 @@
 
     window.handleUserLogin = async function(event) {
       event.preventDefault();
+      if (!state.accessOpen && !state.isAdmin) {
+        showToast("El acceso a las cartillas está cerrado por el Equipo de Gestión.", "error");
+        return;
+      }
       const raw = document.getElementById("login-identifier").value.trim();
       if (!raw) return;
 
@@ -1265,8 +1292,14 @@
       });
 
       document.getElementById("periods-list-body").addEventListener("click", (e) => {
-        const btn = e.target.closest("button[data-set-active-period]");
-        if (btn) setActivePeriod(btn.dataset.setActivePeriod);
+        const activeBtn = e.target.closest("button[data-set-active-period]");
+        if (activeBtn) { setActivePeriod(activeBtn.dataset.setActivePeriod); return; }
+        const saveDateBtn = e.target.closest("button[data-save-deadline-period]");
+        if (saveDateBtn) {
+          const pid = saveDateBtn.dataset.saveDeadlinePeriod;
+          const dateInput = document.querySelector(`input[data-deadline-input="${pid}"]`);
+          if (dateInput && dateInput.value) updatePeriodDeadline(pid, dateInput.value);
+        }
       });
 
       ["audit-modal", "template-modal", "user-template-modal", "history-modal", "periods-modal", "admin-modal"].forEach(id => {
@@ -1634,7 +1667,72 @@
       }
     };
 
+    function isCartillaLockedForUser() {
+      return !state.accessOpen && !state.isAdmin;
+    }
+
+    function updateAccessControlUI() {
+      const locked = isCartillaLockedForUser();
+      const loginBanner = document.getElementById("login-closed-banner");
+      const loginBtn = document.getElementById("btn-login-submit");
+      const loginInput = document.getElementById("login-identifier");
+      if (loginBanner) loginBanner.classList.toggle("hidden", !locked);
+      if (loginBtn) {
+        loginBtn.disabled = locked;
+        loginBtn.classList.toggle("opacity-50", locked);
+        loginBtn.classList.toggle("cursor-not-allowed", locked);
+      }
+      if (loginInput) loginInput.disabled = locked;
+
+      const cartillaBanner = document.getElementById("cartilla-closed-banner");
+      if (cartillaBanner) cartillaBanner.classList.toggle("hidden", !locked);
+
+      ["input-name", "input-role", "input-assistant-area", "input-course"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = locked;
+      });
+
+      const toggleBtn = document.getElementById("btn-toggle-access");
+      if (toggleBtn) {
+        if (state.accessOpen) {
+          toggleBtn.textContent = "🔓 Cartillas Abiertas (Cerrar)";
+          toggleBtn.className = "px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold transition flex items-center gap-1";
+        } else {
+          toggleBtn.textContent = "🔒 Cartillas Cerradas (Abrir)";
+          toggleBtn.className = "px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold transition flex items-center gap-1";
+        }
+      }
+    }
+
+    window.toggleCartillasAccess = async function() {
+      if (!state.isAdmin) return;
+      const nextState = !state.accessOpen;
+      const msg = nextState
+        ? "¿Reabrir el acceso de edición de cartillas para todos los funcionarios?"
+        : "¿Cerrar el acceso de edición de cartillas para los funcionarios? (Quedarán en modo solo lectura; Gestión podrá seguir validando.)";
+      if (!confirm(msg)) return;
+
+      state.accessOpen = nextState;
+      updateAccessControlUI();
+      if (state.currentUserId) renderAll(true);
+
+      if (state.cloudEnabled && db) {
+        try {
+          await setDoc(doc(db, CONFIG_COLLECTION, "plantillas"), {
+            accessOpen: state.accessOpen,
+            updatedAt: new Date().toISOString(),
+            updatedBy: state.validatorRole
+          }, { merge: true });
+          showToast(state.accessOpen ? "Acceso a cartillas abierto." : "Acceso a cartillas cerrado.", state.accessOpen ? "success" : "info");
+        } catch (err) {
+          console.error("Error cambiando acceso:", err);
+          showToast("Error sincronizando el estado de acceso.", "error");
+        }
+      }
+    };
+
     window.handleProfileChange = function() {
+      if (isCartillaLockedForUser()) return;
       const me = state.users[state.currentUserId];
       if (!me) return;
       me.name = document.getElementById("input-name").value;
@@ -1659,6 +1757,7 @@
     };
 
     window.handleRoleChange = function() {
+      if (isCartillaLockedForUser()) return;
       const me = state.users[state.currentUserId];
       if (!me) return;
       me.role = document.getElementById("input-role").value;
@@ -1669,6 +1768,7 @@
     };
 
     window.handleAssistantAreaChange = function() {
+      if (isCartillaLockedForUser()) return;
       const me = state.users[state.currentUserId];
       if (!me) return;
       me.assistantArea = document.getElementById("input-assistant-area").value || "general";
@@ -1757,6 +1857,8 @@
       state.lastRenderedMeSignature = sig;
 
       updateProfileHeader();
+      updateAccessControlUI();
+      const locked = isCartillaLockedForUser();
       const { total, done, verified, percent, extendedTotal, extendedDone, tasks } = calculateStats(me, state.selectedPeriod);
       const pd = getUserPeriodData(me, state.selectedPeriod);
       const remaining = total - done;
@@ -1849,8 +1951,8 @@
               return `
                 <div class="p-4 hover:bg-slate-50/70 transition ${val && val.status === 'rejected' ? 'bg-rose-50/30' : t.extended ? 'bg-sky-50/20' : ''}">
                   <div class="flex items-start gap-3">
-                    <input type="checkbox" id="chk_${safeTaskId}" data-toggle-task="${safeTaskId}" ${checked ? "checked" : ""}
-                      class="mt-1 w-5 h-5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" />
+                    <input type="checkbox" id="chk_${safeTaskId}" data-toggle-task="${safeTaskId}" ${checked ? "checked" : ""} ${locked ? "disabled" : ""}
+                      class="mt-1 w-5 h-5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 ${locked ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}" />
                     <div class="flex-1">
                       <div class="flex flex-wrap items-center justify-between gap-2">
                         <label for="chk_${safeTaskId}" class="text-sm font-medium cursor-pointer ${checked ? 'line-through text-slate-400' : 'text-slate-800'}">
@@ -1863,9 +1965,9 @@
                         </div>
                       </div>
                       <div class="mt-2 flex items-center gap-2 no-print">
-                        <input type="text" placeholder="Agregar observación del funcionario..." value="${escapeHtml(note)}"
+                        <input type="text" placeholder="Agregar observación del funcionario..." value="${escapeHtml(note)}" ${locked ? "disabled" : ""}
                           data-note-task="${safeTaskId}"
-                          class="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-400 outline-none text-slate-600" />
+                          class="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-400 outline-none text-slate-600 disabled:opacity-60" />
                       </div>
                       ${note ? `<p class="hidden print:block text-xs text-slate-500 mt-1">Obs. Funcionario: ${escapeHtml(note)}</p>` : ''}
                     </div>
@@ -1880,6 +1982,7 @@
     }
 
     function toggleTask(taskId) {
+      if (isCartillaLockedForUser()) return;
       const me = state.users[state.currentUserId];
       if (!me) return;
       const bucket = ensureLocalPeriodBucket(me, state.selectedPeriod);
@@ -1889,6 +1992,7 @@
     }
 
     function updateNote(taskId, val) {
+      if (isCartillaLockedForUser()) return;
       const me = state.users[state.currentUserId];
       if (!me) return;
       const bucket = ensureLocalPeriodBucket(me, state.selectedPeriod);
@@ -1938,8 +2042,10 @@
         state.isAdmin = true;
         document.getElementById("admin-banner").classList.remove("hidden");
         document.getElementById("btn-admin").textContent = "🔓 Gestión Activa";
+        updateAccessControlUI();
         closeAdminModal();
         renderDashboard();
+        if (state.currentUserId) renderAll(true);
         showToast("Modo Gestión activado.", "success");
       } else {
         err.classList.remove("hidden");
@@ -1956,7 +2062,9 @@
       state.isAdmin = false;
       document.getElementById("admin-banner").classList.add("hidden");
       document.getElementById("btn-admin").textContent = "🔒 Modo Gestión / Admin";
+      updateAccessControlUI();
       renderDashboard();
+      if (state.currentUserId) renderAll(true);
       showToast("Saliste del Modo Gestión.", "info");
     };
 
@@ -2704,20 +2812,39 @@
       const body = document.getElementById("periods-list-body");
       body.innerHTML = state.periods.map(p => {
         const isActive = p.id === state.activePeriod;
-        const dStr = p.deadline ? new Date(p.deadline).toLocaleDateString("es-CL") : "Sin fecha";
+        const isoDate = p.deadline ? String(p.deadline).slice(0, 10) : "2026-12-22";
+        const safePid = escapeHtml(p.id);
         return `
-          <div class="p-3 rounded-xl border ${isActive ? 'border-emerald-300 bg-emerald-50/50' : 'border-slate-200 bg-white'} flex items-center justify-between gap-3">
-            <div>
-              <p class="text-xs font-bold text-slate-900">${escapeHtml(p.label)} <span class="text-slate-400 font-normal">(${escapeHtml(p.id)})</span></p>
-              <p class="text-[11px] text-slate-500">Plazo oficial: ${escapeHtml(dStr)}</p>
+          <div class="p-3 rounded-xl border ${isActive ? 'border-emerald-300 bg-emerald-50/50' : 'border-slate-200 bg-white'} space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-xs font-bold text-slate-900">${escapeHtml(p.label)} <span class="text-slate-400 font-normal">(${safePid})</span></p>
+              ${isActive
+                ? `<span class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">Semestre Activo</span>`
+                : `<button type="button" data-set-active-period="${safePid}" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700">Marcar como activo</button>`
+              }
             </div>
-            ${isActive
-              ? `<span class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">Semestre Activo</span>`
-              : `<button type="button" data-set-active-period="${escapeHtml(p.id)}" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700">Marcar como activo</button>`
-            }
+            <div class="flex items-center gap-2 text-xs">
+              <span class="text-slate-500 font-medium">Fecha cierre:</span>
+              <input type="date" value="${escapeHtml(isoDate)}" data-deadline-input="${safePid}"
+                class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs outline-none focus:border-indigo-500" />
+              <button type="button" data-save-deadline-period="${safePid}"
+                class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold transition">
+                Guardar fecha
+              </button>
+            </div>
           </div>
         `;
       }).join("");
+    }
+
+    async function updatePeriodDeadline(periodId, dateStr) {
+      if (!state.isAdmin) return;
+      const target = state.periods.find(p => p.id === periodId);
+      if (!target) return;
+      target.deadline = `${dateStr}T23:59:59-03:00`;
+      await savePeriodsConfigToCloud();
+      renderPeriodsModal();
+      showToast(`Fecha de cierre de ${target.label} actualizada.`, "success");
     }
 
     async function savePeriodsConfigToCloud() {

@@ -122,8 +122,8 @@
       <div id="cartilla-closed-banner" class="hidden bg-rose-50 border border-rose-300 text-rose-900 rounded-2xl p-4 flex items-center gap-3 text-xs sm:text-sm no-print">
         <span class="text-xl shrink-0">🔒</span>
         <div>
-          <p class="font-bold">Edición de cartillas cerrada por el Equipo de Gestión</p>
-          <p class="text-xs text-rose-700">Puedes revisar tu avance, descargar tu Resumen PDF o consultar tu historial, pero no modificar tareas hasta que se reabra el acceso.</p>
+          <p id="cartilla-closed-title" class="font-bold">Edición cerrada por el Equipo de Gestión</p>
+          <p id="cartilla-closed-desc" class="text-xs text-rose-700">Puedes revisar tu avance, descargar tu Resumen PDF o consultar tu historial, pero no modificar tareas en este periodo.</p>
         </div>
       </div>
 
@@ -581,6 +581,10 @@
           <input id="new-period-deadline" type="date" value="2027-07-09"
             class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs outline-none focus:border-indigo-500" />
         </div>
+        <label class="inline-flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer">
+          <input id="new-period-autoclose" type="checkbox" checked class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+          <span>⏰ Cerrar automáticamente al vencer la fecha de plazo</span>
+        </label>
         <div class="flex items-center justify-between">
           <button type="button" onclick="addNewPeriod()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">
             + Crear semestre
@@ -651,9 +655,9 @@
     const CONFIG_COLLECTION = "config_institucional";
     const DEFAULT_PERIOD_ID = "2026-S2";
     const DEFAULT_PERIODS = [
-      { id: "2026-S2", label: "2026 · 2° Semestre", deadline: "2026-12-22T23:59:59-03:00" },
-      { id: "2027-S1", label: "2027 · 1° Semestre", deadline: "2027-07-09T23:59:59-04:00" },
-      { id: "2027-S2", label: "2027 · 2° Semestre", deadline: "2027-12-22T23:59:59-03:00" }
+      { id: "2026-S2", label: "2026 · 2° Semestre", deadline: "2026-12-22T23:59:59-03:00", closed: false, autoClose: false },
+      { id: "2027-S1", label: "2027 · 1° Semestre", deadline: "2027-07-09T23:59:59-04:00", closed: false, autoClose: false },
+      { id: "2027-S2", label: "2027 · 2° Semestre", deadline: "2027-12-22T23:59:59-03:00", closed: false, autoClose: false }
     ];
 
     const ASSISTANT_AREAS = {
@@ -1294,11 +1298,20 @@
       document.getElementById("periods-list-body").addEventListener("click", (e) => {
         const activeBtn = e.target.closest("button[data-set-active-period]");
         if (activeBtn) { setActivePeriod(activeBtn.dataset.setActivePeriod); return; }
+        const toggleCloseBtn = e.target.closest("button[data-toggle-period-closed]");
+        if (toggleCloseBtn) { togglePeriodClosed(toggleCloseBtn.dataset.togglePeriodClosed); return; }
         const saveDateBtn = e.target.closest("button[data-save-deadline-period]");
         if (saveDateBtn) {
           const pid = saveDateBtn.dataset.saveDeadlinePeriod;
           const dateInput = document.querySelector(`input[data-deadline-input="${pid}"]`);
           if (dateInput && dateInput.value) updatePeriodDeadline(pid, dateInput.value);
+        }
+      });
+
+      document.getElementById("periods-list-body").addEventListener("change", (e) => {
+        const autoChk = e.target.closest("input[data-toggle-period-autoclose]");
+        if (autoChk) {
+          togglePeriodAutoClose(autoChk.dataset.togglePeriodAutoclose, autoChk.checked);
         }
       });
 
@@ -1337,7 +1350,9 @@
       if (!sel) return;
       sel.innerHTML = state.periods.map(p => {
         const isActive = p.id === state.activePeriod;
-        return `<option value="${escapeHtml(p.id)}" ${p.id === state.selectedPeriod ? "selected" : ""}>${escapeHtml(p.label)}${isActive ? " (Activo)" : ""}</option>`;
+        const lockInfo = getPeriodLockStatus(p.id);
+        const lockIcon = lockInfo.locked ? " 🔒" : "";
+        return `<option value="${escapeHtml(p.id)}" ${p.id === state.selectedPeriod ? "selected" : ""}>${escapeHtml(p.label)}${isActive ? " (Activo)" : ""}${lockIcon}</option>`;
       }).join("");
 
       const pObj = getPeriodObj(state.selectedPeriod);
@@ -1358,6 +1373,7 @@
       state.userPickedPeriod = true;
       renderPeriodSelector();
       updateCountdown();
+      updateAccessControlUI();
       if (state.currentUserId) renderAll(true);
       if (!document.getElementById("view-dashboard").classList.contains("hidden")) renderDashboard();
       if (state.modalUserId) openAuditModal(state.modalUserId, false);
@@ -1372,7 +1388,10 @@
       if (!el) return;
       const dateStr = isNaN(deadline.getTime()) ? "plazo" : deadline.toLocaleDateString("es-CL", { day: "numeric", month: "short" });
       if (diff <= 0) {
-        el.textContent = `Plazo de cierre cumplido (${dateStr})`;
+        el.textContent = pObj.autoClose
+          ? `Cerrado automáticamente (${dateStr})`
+          : `Plazo de cierre cumplido (${dateStr})`;
+        updateAccessControlUI();
         return;
       }
       const days = Math.floor(diff / (1000 * 60 * 60 * 24));
@@ -1667,25 +1686,66 @@
       }
     };
 
-    function isCartillaLockedForUser() {
-      return !state.accessOpen && !state.isAdmin;
+    function getPeriodLockStatus(periodId = state.selectedPeriod) {
+      if (!state.accessOpen) {
+        return {
+          locked: true,
+          reason: "global",
+          title: "Acceso general cerrado por el Equipo de Gestión",
+          desc: "Las cartillas se encuentran en modo solo lectura hasta que Gestión reabra el acceso."
+        };
+      }
+      const p = getPeriodObj(periodId);
+      if (p.closed) {
+        return {
+          locked: true,
+          reason: "period_closed",
+          title: `Periodo ${p.label} cerrado por el Equipo de Gestión`,
+          desc: "Este semestre está en modo solo lectura (historial). Puedes consultar tu avance, descargar tu Resumen PDF o cambiar a otro semestre abierto."
+        };
+      }
+      if (p.autoClose && p.deadline) {
+        const dl = new Date(p.deadline);
+        if (!isNaN(dl.getTime()) && new Date() > dl) {
+          return {
+            locked: true,
+            reason: "deadline_passed",
+            title: `Plazo vencido — ${p.label} cerrado automáticamente`,
+            desc: "La fecha límite de este semestre expiró y quedó en modo solo lectura. Si necesitas una prórroga, contacta al Equipo de Gestión."
+          };
+        }
+      }
+      return { locked: false, reason: "open", title: "", desc: "" };
+    }
+
+    function isCartillaLockedForUser(periodId = state.selectedPeriod) {
+      if (state.isAdmin) return false;
+      return getPeriodLockStatus(periodId).locked;
     }
 
     function updateAccessControlUI() {
-      const locked = isCartillaLockedForUser();
+      const globalLocked = !state.accessOpen && !state.isAdmin;
       const loginBanner = document.getElementById("login-closed-banner");
       const loginBtn = document.getElementById("btn-login-submit");
       const loginInput = document.getElementById("login-identifier");
-      if (loginBanner) loginBanner.classList.toggle("hidden", !locked);
+      if (loginBanner) loginBanner.classList.toggle("hidden", !globalLocked);
       if (loginBtn) {
-        loginBtn.disabled = locked;
-        loginBtn.classList.toggle("opacity-50", locked);
-        loginBtn.classList.toggle("cursor-not-allowed", locked);
+        loginBtn.disabled = globalLocked;
+        loginBtn.classList.toggle("opacity-50", globalLocked);
+        loginBtn.classList.toggle("cursor-not-allowed", globalLocked);
       }
-      if (loginInput) loginInput.disabled = locked;
+      if (loginInput) loginInput.disabled = globalLocked;
 
+      const lockInfo = getPeriodLockStatus(state.selectedPeriod);
+      const locked = !state.isAdmin && lockInfo.locked;
       const cartillaBanner = document.getElementById("cartilla-closed-banner");
-      if (cartillaBanner) cartillaBanner.classList.toggle("hidden", !locked);
+      if (cartillaBanner) {
+        cartillaBanner.classList.toggle("hidden", !locked);
+        const titleEl = document.getElementById("cartilla-closed-title");
+        const descEl = document.getElementById("cartilla-closed-desc");
+        if (locked && titleEl) titleEl.textContent = lockInfo.title;
+        if (locked && descEl) descEl.textContent = lockInfo.desc;
+      }
 
       ["input-name", "input-role", "input-assistant-area", "input-course"].forEach(id => {
         const el = document.getElementById(id);
@@ -1695,10 +1755,10 @@
       const toggleBtn = document.getElementById("btn-toggle-access");
       if (toggleBtn) {
         if (state.accessOpen) {
-          toggleBtn.textContent = "🔓 Cartillas Abiertas (Cerrar)";
+          toggleBtn.textContent = "🔓 Acceso Global Abierto";
           toggleBtn.className = "px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold transition flex items-center gap-1";
         } else {
-          toggleBtn.textContent = "🔒 Cartillas Cerradas (Abrir)";
+          toggleBtn.textContent = "🔒 Acceso Global Cerrado";
           toggleBtn.className = "px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold transition flex items-center gap-1";
         }
       }
@@ -2814,27 +2874,79 @@
         const isActive = p.id === state.activePeriod;
         const isoDate = p.deadline ? String(p.deadline).slice(0, 10) : "2026-12-22";
         const safePid = escapeHtml(p.id);
+        const lockInfo = getPeriodLockStatus(p.id);
+        const isClosedManually = !!p.closed;
+        const isAutoClose = !!p.autoClose;
+        const isExpiredClosed = !isClosedManually && lockInfo.reason === "deadline_passed";
+
+        let stateBadge = `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">🔓 Abierto</span>`;
+        if (isClosedManually) {
+          stateBadge = `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-bold">🔒 Cerrado manual</span>`;
+        } else if (isExpiredClosed) {
+          stateBadge = `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">⏰ Cerrado por plazo</span>`;
+        }
+
         return `
-          <div class="p-3 rounded-xl border ${isActive ? 'border-emerald-300 bg-emerald-50/50' : 'border-slate-200 bg-white'} space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <p class="text-xs font-bold text-slate-900">${escapeHtml(p.label)} <span class="text-slate-400 font-normal">(${safePid})</span></p>
-              ${isActive
-                ? `<span class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">Semestre Activo</span>`
-                : `<button type="button" data-set-active-period="${safePid}" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700">Marcar como activo</button>`
-              }
+          <div class="p-3.5 rounded-xl border ${isActive ? 'border-emerald-300 bg-emerald-50/40' : 'border-slate-200 bg-white'} space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <p class="text-xs font-bold text-slate-900">${escapeHtml(p.label)} <span class="text-slate-400 font-normal">(${safePid})</span></p>
+                ${stateBadge}
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-toggle-period-closed="${safePid}"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition ${isClosedManually ? 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600' : 'bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-200'}">
+                  ${isClosedManually ? '🔓 Reabrir periodo' : '🔒 Cerrar periodo'}
+                </button>
+                ${isActive
+                  ? `<span class="px-2 py-1 rounded-lg bg-slate-900 text-white text-[10px] font-bold">Activo</span>`
+                  : `<button type="button" data-set-active-period="${safePid}" class="px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-[11px] font-semibold text-slate-700">Activar</button>`
+                }
+              </div>
             </div>
-            <div class="flex items-center gap-2 text-xs">
-              <span class="text-slate-500 font-medium">Fecha cierre:</span>
-              <input type="date" value="${escapeHtml(isoDate)}" data-deadline-input="${safePid}"
-                class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs outline-none focus:border-indigo-500" />
-              <button type="button" data-save-deadline-period="${safePid}"
-                class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold transition">
-                Guardar fecha
-              </button>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs pt-1 border-t border-slate-100">
+              <div class="flex items-center gap-2">
+                <span class="text-slate-500 font-medium">Fecha cierre:</span>
+                <input type="date" value="${escapeHtml(isoDate)}" data-deadline-input="${safePid}"
+                  class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs outline-none focus:border-indigo-500" />
+                <button type="button" data-save-deadline-period="${safePid}"
+                  class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold transition">
+                  Guardar
+                </button>
+              </div>
+              <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-700 cursor-pointer">
+                <input type="checkbox" data-toggle-period-autoclose="${safePid}" ${isAutoClose ? "checked" : ""}
+                  class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                <span>⏰ Cierre automático al vencer</span>
+              </label>
             </div>
           </div>
         `;
       }).join("");
+    }
+
+    async function togglePeriodClosed(periodId) {
+      if (!state.isAdmin) return;
+      const target = state.periods.find(p => p.id === periodId);
+      if (!target) return;
+      target.closed = !target.closed;
+      await savePeriodsConfigToCloud();
+      updateAccessControlUI();
+      renderPeriodsModal();
+      if (state.currentUserId) renderAll(true);
+      showToast(target.closed ? `Periodo ${target.label} cerrado (solo lectura).` : `Periodo ${target.label} abierto para edición.`, target.closed ? "info" : "success");
+    }
+
+    async function togglePeriodAutoClose(periodId, enabled) {
+      if (!state.isAdmin) return;
+      const target = state.periods.find(p => p.id === periodId);
+      if (!target) return;
+      target.autoClose = !!enabled;
+      await savePeriodsConfigToCloud();
+      updateAccessControlUI();
+      renderPeriodsModal();
+      if (state.currentUserId) renderAll(true);
+      showToast(enabled ? `Cierre automático activado para ${target.label}.` : `Cierre automático desactivado para ${target.label}.`, "info");
     }
 
     async function updatePeriodDeadline(periodId, dateStr) {
@@ -2843,7 +2955,9 @@
       if (!target) return;
       target.deadline = `${dateStr}T23:59:59-03:00`;
       await savePeriodsConfigToCloud();
+      updateAccessControlUI();
       renderPeriodsModal();
+      if (state.currentUserId) renderAll(true);
       showToast(`Fecha de cierre de ${target.label} actualizada.`, "success");
     }
 
@@ -2880,7 +2994,8 @@
       }
       const label = `${year} · ${sem === "S1" ? "1° Semestre" : "2° Semestre"}`;
       const deadline = dateVal ? `${dateVal}T23:59:59-03:00` : `${year}-${sem === "S1" ? "07-10" : "12-22"}T23:59:59-03:00`;
-      state.periods.push({ id, label, deadline });
+      const autoClose = !!document.getElementById("new-period-autoclose")?.checked;
+      state.periods.push({ id, label, deadline, closed: false, autoClose });
       await savePeriodsConfigToCloud();
       renderPeriodsModal();
       showToast(`Semestre ${label} creado.`, "success");

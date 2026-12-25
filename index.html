@@ -39,6 +39,11 @@
   <header class="bg-slate-900 text-white shadow-md no-print sticky top-0 z-30">
     <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
+        <!-- BOTÓN DISCRETO DE REGRESO A PORTAL COALC -->
+        <a id="btn-back-portal" href="#" title="Volver al Portal COALC"
+          class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 hover:text-white text-xs font-semibold transition shrink-0">
+          ← Volver a Portal COALC
+        </a>
         <!-- CONTENEDOR DEL LOGO DEL COLEGIO O NÚMERO DE AÑO -->
         <div id="school-logo-box" class="w-11 h-11 rounded-xl bg-indigo-600 flex items-center justify-center font-bold text-lg shadow-inner overflow-hidden shrink-0 border border-slate-700">
           <span id="school-logo-fallback">26</span>
@@ -46,7 +51,7 @@
         </div>
         <div>
           <h1 id="header-title" class="font-bold text-base sm:text-lg leading-tight">Cartilla de Cierre Escolar 2026</h1>
-          <p class="text-xs text-slate-300">Colegio COALC · Plataforma Lirmi · Semestral</p>
+          <p id="header-subtitle" class="text-xs text-slate-300">Colegio COALC · Plataforma Lirmi · Semestral</p>
         </div>
       </div>
 
@@ -228,6 +233,9 @@
             </button>
             <button type="button" onclick="printCurrentUserPDF()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition flex items-center gap-1.5">
               📄 Resumen PDF (Imprimir)
+            </button>
+            <button type="button" onclick="archiveCurrentUserPDF()" class="px-3 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold transition flex items-center gap-1.5">
+              ☁️ Archivar PDF en Drive
             </button>
             <button type="button" onclick="openHistoryModal()" class="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold transition flex items-center gap-1.5">
               📜 Mi Historial
@@ -412,7 +420,9 @@
       <div id="modal-body" class="p-4 overflow-y-auto space-y-3 text-sm"></div>
       <div class="p-3 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
         <span class="text-xs text-slate-500">Sincronización en tiempo real</span>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btn-modal-notify-email" onclick="notifyModalUserByEmail()" class="hidden px-3 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-semibold hover:bg-amber-700">✉️ Notificar Correo</button>
+          <button type="button" onclick="archiveModalUserPDF()" class="px-3 py-1.5 rounded-lg bg-sky-700 text-white text-xs font-semibold hover:bg-sky-800">☁️ Archivar PDF</button>
           <button type="button" onclick="printModalUserPDF()" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">📄 Resumen PDF</button>
           <button type="button" onclick="closeAuditModal()" class="px-4 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">Listo / Cerrar</button>
         </div>
@@ -629,7 +639,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
     import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc, deleteDoc, deleteField, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+    import { getFirestore, doc, getDoc, getDocs, setDoc, addDoc, deleteDoc, deleteField, collection, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
     // =========================================================================
     // 1. CREDENCIALES DE FIREBASE (INTACTAS)
@@ -653,6 +663,11 @@
     const ADMIN_PASSWORD = "UTP2026";
     const COLLECTION_NAME = "cierre_escolar_2026";
     const CONFIG_COLLECTION = "config_institucional";
+    const PORTAL_STAFF_COLLECTION = "Funcionarios";
+    const PORTAL_AUDIT_COLLECTION = "Bitácora Auditoría";
+    const PORTAL_CONFIG_COLLECTION = "config";
+    const PORTAL_CONFIG_DOC_ID = "institucion";
+    const MODULE_ID = "cartilla-cierre";
     const DEFAULT_PERIOD_ID = "2026-S2";
     const DEFAULT_PERIODS = [
       { id: "2026-S2", label: "2026 · 2° Semestre", deadline: "2026-12-22T23:59:59-03:00", closed: false, autoClose: false },
@@ -721,6 +736,17 @@
       selectedPeriod: DEFAULT_PERIOD_ID,
       userPickedPeriod: false,
       accessOpen: true,
+      institucion: {
+        nombre: "Colegio COALC",
+        rbd: "",
+        anioAcademico: "",
+        directorNombre: "",
+        directorCargo: "Dirección",
+        portalUrl: "",
+        workspaceBridgeUrl: "",
+        workspaceBridgeToken: ""
+      },
+      masterStaffByKey: {},
       users: {},
       masterTasks: JSON.parse(JSON.stringify(DEFAULT_MASTER_TASKS)),
       draftTasks: [],
@@ -732,8 +758,10 @@
     };
 
     let db = null;
+    let portalDb = null;
     let profileSaveTimer = null;
     let pendingProfileDirty = false;
+    let html2pdfLoaderPromise = null;
 
     // =========================================================================
     // UTILIDADES SEGURAS
@@ -885,9 +913,317 @@
     }
 
     // =========================================================================
+    // PORTAL COALC: NAVEGACIÓN, METADATOS, MAESTRO FUNCIONARIOS, BRIDGE Y AUDITORÍA
+    // =========================================================================
+    function getRuntimeEnv() {
+      const w = window.__COALC_ENV__ || {};
+      const vite = (typeof import.meta !== "undefined" && import.meta.env) ? import.meta.env : {};
+      return {
+        VITE_PORTAL_URL: vite.VITE_PORTAL_URL || w.VITE_PORTAL_URL || "",
+        VITE_WORKSPACE_BRIDGE_URL: vite.VITE_WORKSPACE_BRIDGE_URL || w.VITE_WORKSPACE_BRIDGE_URL || "",
+        VITE_WORKSPACE_BRIDGE_TOKEN: vite.VITE_WORKSPACE_BRIDGE_TOKEN || w.VITE_WORKSPACE_BRIDGE_TOKEN || "",
+        PORTAL_FIREBASE_CONFIG: w.PORTAL_FIREBASE_CONFIG || null
+      };
+    }
+
+    function resolvePortalUrl() {
+      const env = getRuntimeEnv();
+      const params = new URLSearchParams(window.location.search);
+      const paramUrl = params.get("portalUrl");
+      if (paramUrl && /^https?:\/\//i.test(paramUrl)) {
+        try { sessionStorage.setItem("coalc_portal_url", paramUrl); } catch (e) {}
+        return paramUrl;
+      }
+      try {
+        const cached = sessionStorage.getItem("coalc_portal_url");
+        if (cached && /^https?:\/\//i.test(cached)) return cached;
+      } catch (e) {}
+      if (env.VITE_PORTAL_URL) return env.VITE_PORTAL_URL;
+      if (state.institucion.portalUrl) return state.institucion.portalUrl;
+      return "https://portal-coalc.netlify.app";
+    }
+
+    function updatePortalNavigationUI() {
+      const btn = document.getElementById("btn-back-portal");
+      if (!btn) return;
+      btn.href = resolvePortalUrl();
+    }
+
+    function applyInstitucionMeta(data) {
+      if (!data || typeof data !== "object") return;
+      state.institucion = {
+        nombre: data.nombreEstablecimiento || data.nombre || state.institucion.nombre || "Colegio COALC",
+        rbd: data.rbd || data.RBD || state.institucion.rbd || "",
+        anioAcademico: String(data.anioAcademico || data.anio || data.year || state.institucion.anioAcademico || ""),
+        directorNombre: data.directorNombre || data.director?.nombre || data.director || state.institucion.directorNombre || "",
+        directorCargo: data.directorCargo || data.director?.cargo || state.institucion.directorCargo || "Dirección",
+        portalUrl: data.portalUrl || data.VITE_PORTAL_URL || state.institucion.portalUrl || "",
+        workspaceBridgeUrl: data.workspaceBridgeUrl || data.bridgeUrl || state.institucion.workspaceBridgeUrl || "",
+        workspaceBridgeToken: data.workspaceBridgeToken || state.institucion.workspaceBridgeToken || ""
+      };
+      if (data.logoUrl && !state.schoolLogo) {
+        applySchoolLogo(data.logoUrl);
+      }
+      updatePortalNavigationUI();
+      const sub = document.getElementById("header-subtitle");
+      if (sub) {
+        const parts = [state.institucion.nombre || "Colegio COALC"];
+        if (state.institucion.rbd) parts.push(`RBD ${state.institucion.rbd}`);
+        if (state.institucion.anioAcademico) parts.push(`Año ${state.institucion.anioAcademico}`);
+        parts.push("Plataforma Lirmi");
+        sub.textContent = parts.join(" · ");
+      }
+    }
+
+    function listenToPortalInstitucion() {
+      if (!portalDb) return;
+      onSnapshot(
+        doc(portalDb, PORTAL_CONFIG_COLLECTION, PORTAL_CONFIG_DOC_ID),
+        (docSnap) => {
+          if (docSnap.exists()) {
+            applyInstitucionMeta(docSnap.data());
+          }
+        },
+        (err) => console.warn("config/institucion no disponible o sin permisos:", err?.message || err)
+      );
+    }
+
+    function mapPortalRoleToCartilla(rawRole) {
+      const val = String(rawRole || "").toLowerCase();
+      if (!val) return "";
+      if (val.includes("jefe")) return "jefe";
+      if (val.includes("pie") || val.includes("diferencial")) return "pie";
+      if (val.includes("asist") || val.includes("inspector") || val.includes("cra") || val.includes("parvul") || val.includes("convivencia")) return "asistente";
+      if (val.includes("docente") || val.includes("profesor") || val.includes("asignatura")) return "asignatura";
+      return "";
+    }
+
+    function indexMasterStaffDoc(docId, data) {
+      if (!data) return;
+      const entry = {
+        id: docId,
+        rut: data.rut || data.RUT || "",
+        name: data.nombre || data.nombreCompleto || data.name || "",
+        email: data.correo || data.email || data.correoInstitucional || "",
+        role: mapPortalRoleToCartilla(data.estamento || data.rol || data.role || data.cargo),
+        course: data.curso || data.asignaturas || data.area || data.cargo || "",
+        photo: data.foto || data.photo || data.photoUrl || ""
+      };
+      const keys = [docId, entry.rut, entry.email].filter(Boolean).map(k => normalizeUserId(String(k)));
+      keys.forEach(k => { if (k) state.masterStaffByKey[k] = entry; });
+    }
+
+    async function loadMasterStaffDirectory() {
+      if (!portalDb) return;
+      try {
+        const snap = await getDocs(collection(portalDb, PORTAL_STAFF_COLLECTION));
+        snap.forEach((docSnap) => indexMasterStaffDoc(docSnap.id, docSnap.data()));
+      } catch (err) {
+        console.warn("Colección Funcionarios no disponible o sin permisos:", err?.message || err);
+      }
+    }
+
+    async function lookupMasterFuncionario(normId, rawIdentifier) {
+      const cached = state.masterStaffByKey[normId] || (rawIdentifier ? state.masterStaffByKey[normalizeUserId(rawIdentifier)] : null);
+      if (cached) return cached;
+      if (!portalDb) return null;
+      try {
+        const snap = await getDoc(doc(portalDb, PORTAL_STAFF_COLLECTION, normId));
+        if (snap.exists()) {
+          indexMasterStaffDoc(snap.id, snap.data());
+          return state.masterStaffByKey[normId] || null;
+        }
+      } catch (err) {
+        console.warn("No se pudo consultar Funcionarios/" + normId + ":", err?.message || err);
+      }
+      return null;
+    }
+
+    function getWorkspaceBridgeEndpoint() {
+      const env = getRuntimeEnv();
+      return env.VITE_WORKSPACE_BRIDGE_URL || state.institucion.workspaceBridgeUrl || "";
+    }
+
+    async function callWorkspaceBridge(action, payload) {
+      const endpoint = getWorkspaceBridgeEndpoint();
+      if (!endpoint) {
+        throw new Error("ENDPOINT_NOT_CONFIGURED");
+      }
+      const env = getRuntimeEnv();
+      const token = env.VITE_WORKSPACE_BRIDGE_TOKEN || state.institucion.workspaceBridgeToken || "";
+      const body = { action, modulo: MODULE_ID, ...payload, ...(token ? { token } : {}) };
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(body)
+      });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const text = await res.text();
+      try { return JSON.parse(text); } catch { return { ok: true, raw: text }; }
+    }
+
+    async function archivePdf({ modulo = MODULE_ID, entidadId, tipoDocumento, archivo }) {
+      const result = await callWorkspaceBridge("archivePdf", { modulo, entidadId, tipoDocumento, archivo });
+      await logAuditEvent({
+        modulo,
+        accion: "ARCHIVAR_PDF",
+        entidadId,
+        usuario: state.isAdmin ? state.validatorRole : (state.users[state.currentUserId]?.name || state.rawIdentifier || "Funcionario"),
+        detalle: { tipoDocumento, archivoNombre: archivo?.nombre || "", periodo: state.selectedPeriod }
+      });
+      return result;
+    }
+
+    async function sendEmail({ modulo = MODULE_ID, destinatario, asunto, cuerpoHtml, entidadId }) {
+      const result = await callWorkspaceBridge("sendEmail", { modulo, destinatario, asunto, cuerpoHtml, entidadId });
+      await logAuditEvent({
+        modulo,
+        accion: "ENVIAR_CORREO",
+        entidadId: entidadId || destinatario,
+        usuario: state.isAdmin ? state.validatorRole : (state.users[state.currentUserId]?.name || "Sistema"),
+        detalle: { destinatario, asunto, periodo: state.selectedPeriod }
+      });
+      return result;
+    }
+
+    async function logAuditEvent({ modulo = MODULE_ID, accion, entidadId = "", usuario = "", detalle = {} }) {
+      if (!state.cloudEnabled || !portalDb) return;
+      try {
+        await addDoc(collection(portalDb, PORTAL_AUDIT_COLLECTION), {
+          modulo,
+          accion,
+          entidadId: String(entidadId || ""),
+          usuario: String(usuario || (state.isAdmin ? state.validatorRole : (state.rawIdentifier || state.currentUserId || "Anónimo"))),
+          detalle,
+          periodo: state.selectedPeriod,
+          timestamp: serverTimestamp(),
+          createdAt: new Date().toISOString()
+        });
+      } catch (err) {
+        console.warn("No se pudo registrar en Bitácora Auditoría:", err?.message || err);
+      }
+    }
+
+    function ensureHtml2PdfLoaded() {
+      if (window.html2pdf) return Promise.resolve(window.html2pdf);
+      if (html2pdfLoaderPromise) return html2pdfLoaderPromise;
+      html2pdfLoaderPromise = new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";
+        script.onload = () => resolve(window.html2pdf);
+        script.onerror = () => reject(new Error("No se pudo cargar generador PDF"));
+        document.head.appendChild(script);
+      });
+      return html2pdfLoaderPromise;
+    }
+
+    async function archiveUserSummaryPDF(userId, periodId = state.selectedPeriod) {
+      const u = state.users[userId];
+      if (!u) return;
+      if (!getWorkspaceBridgeEndpoint()) {
+        showToast("Falta configurar workspaceBridgeUrl en config/institucion o VITE_WORKSPACE_BRIDGE_URL.", "info");
+        return;
+      }
+      showToast("Generando y archivando PDF en Google Drive...", "info");
+      try {
+        buildUserSummarySheet(userId, periodId);
+        const html2pdfFn = await ensureHtml2PdfLoaded();
+        const sheet = document.getElementById("pdf-summary-sheet");
+        const clone = sheet.cloneNode(true);
+        clone.classList.remove("hidden");
+        clone.style.display = "block";
+        clone.style.width = "794px";
+
+        const dataUri = await html2pdfFn().set({
+          margin: 10,
+          filename: `Cierre_${userId}_${periodId}.pdf`,
+          image: { type: "jpeg", quality: 0.92 },
+          html2canvas: { scale: 2, useCORS: true },
+          jsPDF: { unit: "mm", format: "letter", orientation: "portrait" }
+        }).from(clone).outputPdf("datauristring");
+
+        const base64 = dataUri.includes(",") ? dataUri.split(",")[1] : dataUri;
+        const safeName = String(u.name || userId).replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 40);
+        const fileName = `Cartilla_Cierre_${periodId}_${safeName}.pdf`;
+
+        const resp = await archivePdf({
+          modulo: MODULE_ID,
+          entidadId: `${userId}_${periodId}`,
+          tipoDocumento: "resumen-cierre-escolar",
+          archivo: { nombre: fileName, mimeType: "application/pdf", base64 }
+        });
+
+        await saveUserPatch(userId, {
+          archivedPdfs: {
+            [periodId]: {
+              fileName,
+              url: resp?.url || resp?.fileUrl || "",
+              archivedAt: new Date().toISOString(),
+              archivedBy: state.isAdmin ? state.validatorRole : (u.name || userId)
+            }
+          }
+        });
+        showToast("PDF archivado correctamente en Google Drive.", "success");
+      } catch (err) {
+        console.error("Error archivando PDF:", err);
+        showToast("No se pudo archivar el PDF en Drive. Revisa el endpoint workspace-bridge.", "error");
+      }
+    }
+
+    window.archiveCurrentUserPDF = function() {
+      if (state.currentUserId) archiveUserSummaryPDF(state.currentUserId, state.selectedPeriod);
+    };
+
+    window.archiveModalUserPDF = function() {
+      if (state.modalUserId) archiveUserSummaryPDF(state.modalUserId, state.selectedPeriod);
+    };
+
+    window.notifyModalUserByEmail = async function() {
+      if (!state.isAdmin || !state.modalUserId) return;
+      const u = state.users[state.modalUserId];
+      if (!u) return;
+      const master = state.masterStaffByKey[u.id] || null;
+      const candidateEmail = (master && master.email) || (String(u.identifier || "").includes("@") ? u.identifier : "") || u.email || "";
+      const destinatario = candidateEmail || window.prompt("Ingresa el correo institucional del funcionario para notificar:");
+      if (!destinatario || !destinatario.includes("@")) {
+        showToast("Correo no válido para notificación.", "error");
+        return;
+      }
+      if (!getWorkspaceBridgeEndpoint()) {
+        showToast("Falta configurar workspaceBridgeUrl en config/institucion o VITE_WORKSPACE_BRIDGE_URL.", "info");
+        return;
+      }
+      const pObj = getPeriodObj(state.selectedPeriod);
+      const stats = calculateStats(u, state.selectedPeriod);
+      const asunto = `[COALC] Estado de Cartilla de Cierre Escolar — ${pObj.label}`;
+      const cuerpoHtml = `
+        <p>Estimado/a <strong>${escapeHtml(u.name || destinatario)}</strong>,</p>
+        <p>El Equipo de Gestión (${escapeHtml(state.validatorRole)}) informa el estado actual de tu Cartilla de Cierre Escolar para el periodo <strong>${escapeHtml(pObj.label)}</strong>:</p>
+        <ul>
+          <li><strong>Avance declarado:</strong> ${stats.percent}% (${stats.done}/${stats.total})</li>
+          <li><strong>Validado por Gestión:</strong> ${stats.verifiedPercent}% (${stats.verified}/${stats.total})</li>
+          <li><strong>Tareas con reparos/observaciones:</strong> ${stats.rejected}</li>
+        </ul>
+        <p>Puedes revisar el detalle ingresando nuevamente a tu Cartilla.</p>
+        <p>Atentamente,<br/><strong>${escapeHtml(state.validatorRole)} — ${escapeHtml(state.institucion.nombre || "Colegio COALC")}</strong></p>
+      `;
+      try {
+        showToast("Enviando notificación por correo...", "info");
+        await sendEmail({ modulo: MODULE_ID, destinatario, asunto, cuerpoHtml, entidadId: u.id });
+        showToast(`Notificación enviada a ${destinatario}.`, "success");
+      } catch (err) {
+        console.error("Error enviando correo:", err);
+        showToast("No se pudo enviar el correo. Revisa workspace-bridge.", "error");
+      }
+    };
+
+    // =========================================================================
     // INICIALIZACIÓN Y CONEXIÓN A LA NUBE (100% COMPATIBLE CON NETLIFY LIVE)
     // =========================================================================
     async function init() {
+      updatePortalNavigationUI();
       renderPeriodSelector();
       updateCountdown();
       setInterval(updateCountdown, 60000);
@@ -918,9 +1254,18 @@
           const app = initializeApp(firebaseConfig);
           const auth = getAuth(app);
           db = getFirestore(app);
+          const env = getRuntimeEnv();
+          if (env.PORTAL_FIREBASE_CONFIG && env.PORTAL_FIREBASE_CONFIG.projectId && env.PORTAL_FIREBASE_CONFIG.projectId !== firebaseConfig.projectId) {
+            const portalApp = initializeApp(env.PORTAL_FIREBASE_CONFIG, "portal-coalc");
+            portalDb = getFirestore(portalApp);
+          } else {
+            portalDb = db;
+          }
           state.cloudEnabled = true;
 
           await signInAnonymously(auth);
+          listenToPortalInstitucion();
+          loadMasterStaffDirectory();
           listenToCloudBranding();
           listenToCloudTemplates();
           listenToCloudUsers();
@@ -1120,11 +1465,33 @@
 
       if (state.cloudEnabled && db) {
         try {
-          const snap = await getDoc(doc(db, COLLECTION_NAME, normId));
+          const [snap, masterFunc] = await Promise.all([
+            getDoc(doc(db, COLLECTION_NAME, normId)),
+            lookupMasterFuncionario(normId, raw)
+          ]);
           if (snap.exists()) {
-            state.users[normId] = { id: normId, ...snap.data() };
+            const existing = { id: normId, ...snap.data() };
+            // Enriquecer solo campos vacíos desde maestro Funcionarios sin sobrescribir avances
+            const enrichPatch = {};
+            if (masterFunc) {
+              if (!existing.name && masterFunc.name) { existing.name = masterFunc.name; enrichPatch.name = masterFunc.name; }
+              if (!existing.course && masterFunc.course) { existing.course = masterFunc.course; enrichPatch.course = masterFunc.course; }
+              if (!existing.photo && masterFunc.photo) { existing.photo = masterFunc.photo; enrichPatch.photo = masterFunc.photo; }
+              if (!existing.email && masterFunc.email) { existing.email = masterFunc.email; enrichPatch.email = masterFunc.email; }
+            }
+            state.users[normId] = existing;
+            if (Object.keys(enrichPatch).length > 0) {
+              await setDoc(doc(db, COLLECTION_NAME, normId), enrichPatch, { merge: true });
+            }
           } else {
             ensureUserExists(normId, raw);
+            if (masterFunc) {
+              if (masterFunc.name) state.users[normId].name = masterFunc.name;
+              if (masterFunc.role) state.users[normId].role = masterFunc.role;
+              if (masterFunc.course) state.users[normId].course = masterFunc.course;
+              if (masterFunc.photo) state.users[normId].photo = masterFunc.photo;
+              if (masterFunc.email) state.users[normId].email = masterFunc.email;
+            }
             await setDoc(doc(db, COLLECTION_NAME, normId), state.users[normId], { merge: true });
           }
         } catch (err) {
@@ -1596,6 +1963,11 @@
             updatedAt: new Date().toISOString(),
             updatedBy: state.validatorRole
           }, { merge: true });
+          logAuditEvent({
+            accion: "EDITAR_PLANTILLA_MAESTRA",
+            entidadId: "plantillas",
+            detalle: { totalTareas: cleanTasks.length }
+          });
           showToast("Plantilla maestra guardada y publicada en vivo.", "success");
         } catch (err) {
           console.error("Error guardando plantilla:", err);
@@ -1686,7 +2058,7 @@
       }
     };
 
-    function getPeriodLockStatus(periodId = state.selectedPeriod) {
+    function getPeriodLockStatus(periodId = state.selectedPeriod, user = state.users[state.currentUserId]) {
       if (!state.accessOpen) {
         return {
           locked: true,
@@ -1712,6 +2084,18 @@
             reason: "deadline_passed",
             title: `Plazo vencido — ${p.label} cerrado automáticamente`,
             desc: "La fecha límite de este semestre expiró y quedó en modo solo lectura. Si necesitas una prórroga, contacta al Equipo de Gestión."
+          };
+        }
+      }
+      if (user) {
+        const stats = calculateStats(user, periodId);
+        const pd = getUserPeriodData(user, periodId);
+        if ((stats.verifiedPercent === 100 && stats.total > 0) || pd.signed === true) {
+          return {
+            locked: true,
+            reason: "validated_signed",
+            title: `Cartilla validada 100% / firmada (${p.label})`,
+            desc: "Tu cartilla fue validada conforme por el Equipo de Gestión y quedó bloqueada contra edición accidental. Puedes descargar o archivar tu Resumen PDF."
           };
         }
       }
@@ -1783,6 +2167,11 @@
             updatedAt: new Date().toISOString(),
             updatedBy: state.validatorRole
           }, { merge: true });
+          logAuditEvent({
+            accion: "CAMBIAR_ACCESO_GLOBAL",
+            entidadId: "global",
+            detalle: { accessOpen: state.accessOpen }
+          });
           showToast(state.accessOpen ? "Acceso a cartillas abierto." : "Acceso a cartillas cerrado.", state.accessOpen ? "success" : "info");
         } catch (err) {
           console.error("Error cambiando acceso:", err);
@@ -2177,6 +2566,7 @@
       if (state.cloudEnabled && db) {
         try {
           await deleteDoc(doc(db, COLLECTION_NAME, userId));
+          logAuditEvent({ accion: "ELIMINAR_FICHA", entidadId: userId, detalle: { nombre: name } });
           showToast("Ficha eliminada.", "info");
         } catch (err) {
           console.error("Error eliminando documento:", err);
@@ -2210,6 +2600,11 @@
       }
 
       savePeriodFieldPatch(userId, state.selectedPeriod, "validations", taskId, patchValue);
+      logAuditEvent({
+        accion: "VALIDAR_TAREA",
+        entidadId: userId,
+        detalle: { taskId, status: patchValue === deleteField() ? "cleared" : status }
+      });
       openAuditModal(userId, true);
       renderDashboard();
       if (userId === state.currentUserId) renderAll(true);
@@ -2506,11 +2901,14 @@
       document.getElementById("modal-user-meta").textContent = `${getFullRoleDisplay(u)} · ${u.course || "Sin curso"}`;
 
       const hint = document.getElementById("modal-validator-hint");
+      const notifyBtn = document.getElementById("btn-modal-notify-email");
       if (state.isAdmin) {
         hint.classList.remove("hidden");
+        if (notifyBtn) notifyBtn.classList.remove("hidden");
         document.getElementById("modal-current-validator").textContent = state.validatorRole;
       } else {
         hint.classList.add("hidden");
+        if (notifyBtn) notifyBtn.classList.add("hidden");
       }
 
       const safeUserId = escapeHtml(u.id);
@@ -2931,6 +3329,11 @@
       if (!target) return;
       target.closed = !target.closed;
       await savePeriodsConfigToCloud();
+      logAuditEvent({
+        accion: target.closed ? "CERRAR_PERIODO" : "REABRIR_PERIODO",
+        entidadId: periodId,
+        detalle: { label: target.label, closed: target.closed }
+      });
       updateAccessControlUI();
       renderPeriodsModal();
       if (state.currentUserId) renderAll(true);
@@ -2955,6 +3358,11 @@
       if (!target) return;
       target.deadline = `${dateStr}T23:59:59-03:00`;
       await savePeriodsConfigToCloud();
+      logAuditEvent({
+        accion: "ACTUALIZAR_PLAZO",
+        entidadId: periodId,
+        detalle: { label: target.label, deadline: target.deadline }
+      });
       updateAccessControlUI();
       renderPeriodsModal();
       if (state.currentUserId) renderAll(true);
@@ -3021,14 +3429,19 @@
       if (state.modalUserId) printUserSummaryPDF(state.modalUserId, state.selectedPeriod);
     };
 
-    function printUserSummaryPDF(userId, periodId = state.selectedPeriod) {
+    function buildUserSummarySheet(userId, periodId = state.selectedPeriod) {
       const u = state.users[userId];
-      if (!u) return;
+      if (!u) return false;
       const pObj = getPeriodObj(periodId);
       const stats = calculateStats(u, periodId);
       const pd = getUserPeriodData(u, periodId);
       const pendingCount = Math.max(0, stats.total - stats.done);
       const emittedAt = new Date().toLocaleString("es-CL", { dateStyle: "long", timeStyle: "short" });
+      const instName = state.institucion.nombre || "Colegio COALC";
+      const rbdLine = state.institucion.rbd ? ` · RBD ${state.institucion.rbd}` : "";
+      const directorSigner = state.institucion.directorNombre
+        ? `${state.institucion.directorNombre} (${state.institucion.directorCargo || "Dirección"})`
+        : "V°B° Equipo de Gestión COALC";
 
       const groups = {};
       stats.tasks.forEach(t => {
@@ -3068,7 +3481,7 @@
           <div class="flex items-center gap-3">
             ${state.schoolLogo ? `<img src="${escapeHtml(state.schoolLogo)}" alt="Logo COALC" class="w-14 h-14 rounded-lg object-cover border border-slate-200" />` : ''}
             <div>
-              <p class="text-xs uppercase tracking-wider font-bold text-indigo-700">Colegio COALC — Más que enseñanza</p>
+              <p class="text-xs uppercase tracking-wider font-bold text-indigo-700">${escapeHtml(instName)}${escapeHtml(rbdLine)} — Más que enseñanza</p>
               <h1 class="text-xl font-extrabold text-slate-900">Resumen Ejecutivo de Cumplimiento Escolar</h1>
               <p class="text-xs text-slate-600 mt-0.5">Periodo: <strong>${escapeHtml(pObj.label)}</strong> · Emitido el ${escapeHtml(emittedAt)}</p>
             </div>
@@ -3174,12 +3587,16 @@
             <p>${escapeHtml(getFullRoleDisplay(u))}</p>
           </div>
           <div class="border-t border-slate-400 pt-2">
-            <p class="font-bold">V°B° Equipo de Gestión COALC</p>
+            <p class="font-bold">${escapeHtml(directorSigner)}</p>
             <p>Validación Conforme · ${escapeHtml(pObj.label)}</p>
           </div>
         </div>
       `;
+      return true;
+    }
 
+    function printUserSummaryPDF(userId, periodId = state.selectedPeriod) {
+      if (!buildUserSummarySheet(userId, periodId)) return;
       document.body.classList.add("printing-pdf-summary");
       const cleanup = () => {
         document.body.classList.remove("printing-pdf-summary");
